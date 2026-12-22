@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,14 +9,19 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuditAction, AuditLogRead, AuditUser } from '../../../core/models/audit.model';
 import { DashboardEventCounts } from '../../../core/models/dashboard.model';
 import { EventoRead } from '../../../core/models/evento.model';
-import { ProfileService } from '../../../core/services/profile.service';
-import { AuthService } from '../../../core/services/auth.service';
 import { DashboardService } from '../../../core/services/dashboard.service';
 import { RoleService } from '../../../core/services/role.service';
 import { NotificationService } from '../../../shared/services/notification.service';
-import { formatDateToIso, getMonthRange, getWeekRange } from '../../../shared/utils/event-date.util';
+import {
+  formatDateToIso,
+  getMonthRange,
+  getWeekRange,
+  parseEventDate,
+} from '../../../shared/utils/event-date.util';
 
 const PUBLIC_EVENTS_BASE_URL = 'https://eventos.cafebugado.com.br/eventos/';
+
+const MONTH_ABBREVIATIONS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   INSERT: 'criou',
@@ -44,15 +49,13 @@ const AUDIT_ENTITY_LABELS: Record<string, string> = {
     MatIconModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
+    RouterLink,
   ],
   templateUrl: './painel.html',
   styleUrl: './painel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Painel implements OnInit {
-  private readonly router = inject(Router);
-  private readonly authService = inject(AuthService);
-  private readonly profileService = inject(ProfileService);
   private readonly dashboardService = inject(DashboardService);
   private readonly notification = inject(NotificationService);
   readonly roleService = inject(RoleService);
@@ -69,11 +72,20 @@ export class Painel implements OnInit {
   readonly recentActivity = signal<AuditLogRead[]>([]);
   private readonly auditUsers = signal<AuditUser[]>([]);
 
-  readonly greeting = computed(() => {
-    const hour = new Date().getHours();
-    const period = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
-    return `${period}, ${this.displayName()}`;
-  });
+  /** Data de hoje como contexto do Painel, ex.: "Terça-feira, 22 de dezembro". */
+  readonly today = (() => {
+    const label = new Intl.DateTimeFormat('pt-BR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(new Date());
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  })();
+
+  // Filtros da listagem de eventos usados pelos atalhos do Painel.
+  readonly todayParams = { search: formatDateToIso(new Date()) };
+  readonly weekParams = Painel.rangeParams(getWeekRange(new Date()));
+  readonly monthParams = Painel.rangeParams(getMonthRange(new Date()));
 
   readonly activityLabel = computed(() => {
     const map = new Map(this.auditUsers().map((u) => [u.user_id, u]));
@@ -85,15 +97,6 @@ export class Painel implements OnInit {
       const entity = AUDIT_ENTITY_LABELS[log.entity] ?? log.entity;
       return `${who} ${action} ${entity}`;
     };
-  });
-
-  private readonly displayName = computed(() => {
-    const profile = this.profileService.profile();
-    const fullName = [profile?.nome, profile?.sobrenome].filter(Boolean).join(' ').trim();
-    if (fullName) return fullName;
-
-    const email = this.authService.currentUser()?.email;
-    return email ? email.split('@')[0] : 'visitante';
   });
 
   ngOnInit(): void {
@@ -119,51 +122,11 @@ export class Painel implements OnInit {
     });
   }
 
-  goToEventos(): void {
-    this.router.navigate(['/admin/dashboard/eventos']);
-  }
-
-  goToTodayEvents(): void {
-    const today = formatDateToIso(new Date());
-    this.router.navigate(['/admin/dashboard/eventos'], { queryParams: { search: today } });
-  }
-
-  goToWeekEvents(): void {
-    const { start, end } = getWeekRange(new Date());
-    this.router.navigate(['/admin/dashboard/eventos'], {
-      queryParams: { dateFrom: formatDateToIso(start), dateTo: formatDateToIso(end) },
-    });
-  }
-
-  goToMonthEvents(): void {
-    const { start, end } = getMonthRange(new Date());
-    this.router.navigate(['/admin/dashboard/eventos'], {
-      queryParams: { dateFrom: formatDateToIso(start), dateTo: formatDateToIso(end) },
-    });
-  }
-
-  goToComunidades(): void {
-    this.router.navigate(['/admin/dashboard/comunidades']);
-  }
-
-  goToContribuintes(): void {
-    this.router.navigate(['/admin/dashboard/contribuintes']);
-  }
-
-  goToGaleria(): void {
-    this.router.navigate(['/admin/dashboard/galeria']);
-  }
-
-  goToUsuarios(): void {
-    this.router.navigate(['/admin/dashboard/usuarios']);
-  }
-
-  goToAuditoria(): void {
-    this.router.navigate(['/admin/dashboard/auditoria']);
-  }
-
-  goToRevisar(event: EventoRead): void {
-    this.router.navigate(['/admin/dashboard/eventos', event.slug ?? event.id, 'revisar']);
+  /** Dia e mês abreviado de data_evento (DD/MM/YYYY), para a ficha de agenda. */
+  dateStamp(value: string): { day: string; month: string } | null {
+    const date = parseEventDate(value);
+    if (!date) return null;
+    return { day: String(date.getDate()), month: MONTH_ABBREVIATIONS[date.getMonth()] };
   }
 
   copyEventDetails(event: EventoRead): void {
@@ -203,6 +166,10 @@ export class Painel implements OnInit {
     lines.push(`🔗 Link: ${link}`);
 
     return lines.join('\n');
+  }
+
+  private static rangeParams({ start, end }: { start: Date; end: Date }): Record<string, string> {
+    return { dateFrom: formatDateToIso(start), dateTo: formatDateToIso(end) };
   }
 
   private formatLocal(event: EventoRead): string {
