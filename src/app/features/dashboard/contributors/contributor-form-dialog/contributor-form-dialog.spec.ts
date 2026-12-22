@@ -1,11 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { ContributorRead, GitHubUserInfo } from '../../../../core/models/contributor.model';
 import { ContributorService } from '../../../../core/services/contributor.service';
 import { NotificationService } from '../../../../shared/services/notification.service';
 import { ContributorFormDialog, ContributorFormDialogData } from './contributor-form-dialog';
 import { GITHUB_UNAVAILABLE_MESSAGE, GITHUB_USER_NOT_FOUND_MESSAGE } from './github-lookup-error';
+
+const DIALOG_EVENTS = {
+  afterClosed: () => NEVER,
+  backdropClick: () => NEVER,
+  keydownEvents: () => NEVER,
+};
 
 const OCTOCAT: GitHubUserInfo = {
   github_username: 'octocat',
@@ -42,7 +48,8 @@ describe('ContributorFormDialog', () => {
       createContributor: vi.fn(() => of(EXISTING)),
       updateContributor: vi.fn(() => of(EXISTING)),
     };
-    dialogRef = { close: vi.fn(), disableClose: false };
+    // O diálogo também ouve Esc, clique fora e o fechamento; aqui nada disso acontece.
+    dialogRef = { close: vi.fn(), disableClose: false, ...DIALOG_EVENTS };
     notification = { showNotification: vi.fn() };
 
     TestBed.configureTestingModule({

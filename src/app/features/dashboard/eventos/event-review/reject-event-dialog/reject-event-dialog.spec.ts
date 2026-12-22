@@ -1,9 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { of, Subject, throwError } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 import { EventoRead } from '../../../../../core/models/evento.model';
 import { EventService } from '../../../../../core/services/event.service';
 import { RejectEventDialog } from './reject-event-dialog';
+
+const DIALOG_EVENTS = {
+  afterClosed: () => NEVER,
+  backdropClick: () => NEVER,
+  keydownEvents: () => NEVER,
+};
 
 const MOTIVO = 'Faltou informar o local do evento.';
 
@@ -14,7 +20,8 @@ describe('RejectEventDialog', () => {
 
   function setup(): RejectEventDialog {
     service = { rejectEvent: vi.fn(() => of({} as EventoRead)) };
-    dialogRef = { close: vi.fn(), disableClose: false };
+    // O diálogo também ouve Esc, clique fora e o fechamento; aqui nada disso acontece.
+    dialogRef = { close: vi.fn(), disableClose: false, ...DIALOG_EVENTS };
 
     TestBed.configureTestingModule({
       imports: [RejectEventDialog],
