@@ -1,6 +1,7 @@
 import { Location } from '@angular/common';
 import {
   Component,
+  OnDestroy,
   OnInit,
   computed,
   inject,
@@ -38,7 +39,7 @@ const DEFAULT_COLOR = '#2563eb';
   styleUrl: './tag-form.scss',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
-export class TagForm implements OnInit, PendingChanges {
+export class TagForm implements OnInit, OnDestroy, PendingChanges {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -63,6 +64,8 @@ export class TagForm implements OnInit, PendingChanges {
   private initialValue = this.snapshot();
   /** Salva: sair da tela não pede mais confirmação. */
   private leaving = false;
+  /** A pessoa já saiu da tela: um salvamento que termina depois não a puxa de volta. */
+  private destroyed = false;
 
   ngOnInit(): void {
     if (!this.tagId) return;
@@ -111,7 +114,7 @@ export class TagForm implements OnInit, PendingChanges {
           'success',
         );
         this.leaving = true;
-        this.navigateToList();
+        if (!this.destroyed) this.navigateToList();
       },
     });
   }
@@ -120,11 +123,18 @@ export class TagForm implements OnInit, PendingChanges {
     this.navigateToList();
   }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+  }
+
   hasUnsavedChanges(): boolean {
-    return !this.leaving && this.snapshot() !== this.initialValue;
+    return !this.leaving && (this.saving() || this.snapshot() !== this.initialValue);
   }
 
   unsavedChangesMessage(): string {
+    if (this.saving()) {
+      return 'A tag ainda está sendo salva. Se sair agora, o salvamento continua.';
+    }
     return this.isEdit
       ? 'As alterações nesta tag ainda não foram salvas e serão perdidas.'
       : 'A nova tag ainda não foi salva. O que você preencheu será perdido.';

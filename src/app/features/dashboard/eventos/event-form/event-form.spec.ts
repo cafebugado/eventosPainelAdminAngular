@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { SKIP_ERROR_NOTIFICATION } from '../../../../core/http/error-notification.context';
 import { EventoRead } from '../../../../core/models/evento.model';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -287,6 +287,24 @@ describe('EventForm (salvar)', () => {
       expect(component.unsavedChangesMessage()).toMatch(
         /O evento já foi criado, mas não foi possível salvar as tags/,
       );
+    });
+
+    it('sair durante o salvamento: o aviso diz que ele continua e a tela não puxa a pessoa de volta', () => {
+      const { component, fixture, spies } = setup();
+      fillNewEvent(component);
+      const pending = new Subject<EventoRead>();
+      spies.create.mockReturnValue(pending);
+
+      component.onSubmit();
+      expect(component.hasUnsavedChanges()).toBe(true);
+      expect(component.unsavedChangesMessage()).toMatch(/ainda está sendo salvo/);
+
+      fixture.destroy();
+      pending.next({ ...EVENT, imagem: null });
+      pending.complete();
+
+      expect(spies.notify).toHaveBeenCalledWith('Evento criado com sucesso', 'success');
+      expect(spies.navigate).not.toHaveBeenCalled();
     });
 
     it('depois de um salvamento parcial, uma nova alteração não salva volta ao aviso normal', () => {

@@ -8,6 +8,7 @@ import {
   inject,
   signal,
   ChangeDetectionStrategy,
+  OnDestroy,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -98,7 +99,7 @@ const SAVE_STEP_LABELS: Record<SaveStep, string> = {
   styleUrl: './event-form.scss',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
-export class EventForm implements OnInit, PendingChanges {
+export class EventForm implements OnInit, OnDestroy, PendingChanges {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -147,6 +148,8 @@ export class EventForm implements OnInit, PendingChanges {
   private partialSaveDraft = '';
   /** Salvo ou excluído: sair da tela não pede mais confirmação. */
   private leaving = false;
+  /** A pessoa já saiu da tela: um salvamento que termina depois não a puxa de volta. */
+  private destroyed = false;
   private createdFieldsKey = '';
 
   readonly periodos = ['Matinal', 'Diurno', 'Vespertino', 'Noturno'] as const;
@@ -522,6 +525,10 @@ export class EventForm implements OnInit, PendingChanges {
     this.router.navigate(['/admin/dashboard/eventos']);
   }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+  }
+
   hasUnsavedChanges(): boolean {
     if (this.leaving) return false;
     if (this.createdEvent || this.imageProcessing()) return true;
@@ -529,6 +536,9 @@ export class EventForm implements OnInit, PendingChanges {
   }
 
   unsavedChangesMessage(): string {
+    if (this.saving()) {
+      return 'O evento ainda está sendo salvo. Se sair agora, o salvamento continua.';
+    }
     if (this.partialSaveMissing && this.draftKey() === this.partialSaveDraft) {
       const what = this.isEdit
         ? 'As alterações do evento já foram salvas'
@@ -715,7 +725,7 @@ export class EventForm implements OnInit, PendingChanges {
             'success',
           );
           this.leaving = true;
-          this.router.navigate(['/admin/dashboard/eventos']);
+          if (!this.destroyed) this.router.navigate(['/admin/dashboard/eventos']);
         },
         error: (error) => {
           if (error?.status === 409) {
