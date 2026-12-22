@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { finalize } from 'rxjs';
 import { CommunityRead } from '../../../core/models/community.model';
 import { EventoRead } from '../../../core/models/evento.model';
 import { GaleriaAlbumRead, GaleriaFotoRead } from '../../../core/models/gallery.model';
@@ -51,6 +52,8 @@ export class Gallery implements OnInit {
   readonly albums = this.galleryService.albums;
   readonly loading = this.galleryService.loading;
   readonly loadError = signal(false);
+  /** Álbuns com uma foto sendo enviada: evita mandar a mesma duas vezes. */
+  private readonly uploadingAlbums = signal<ReadonlySet<string>>(new Set());
 
   readonly events = signal<EventoRead[]>([]);
   readonly communities = signal<CommunityRead[]>([]);
@@ -120,21 +123,41 @@ export class Gallery implements OnInit {
   onFileSelected(album: GaleriaAlbumRead, event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!file) return;
+    // Esvazia o campo para que escolher o mesmo arquivo de novo, depois de uma falha, dispare change.
+    input.value = '';
+    if (!file || this.isUploading(album.id)) return;
 
     const validation = validateImageFile(file);
     if (!validation.valid) {
       this.notification.showNotification(validation.error ?? 'Arquivo inválido', 'error');
-      input.value = '';
       return;
     }
 
-    this.galleryService.uploadFoto(album.id, file).subscribe({
-      next: () => {
-        this.notification.showNotification('Foto adicionada com sucesso', 'success');
-        this.load();
-        input.value = '';
-      },
+    this.setUploading(album.id, true);
+    this.galleryService
+      .uploadFoto(album.id, file)
+      .pipe(finalize(() => this.setUploading(album.id, false)))
+      .subscribe({
+        next: () => {
+          this.notification.showNotification('Foto adicionada com sucesso', 'success');
+          this.load();
+        },
+        error: () => {
+          // O interceptor já mostrou o erro; o campo está livre para tentar de novo.
+        },
+      });
+  }
+
+  isUploading(albumId: string): boolean {
+    return this.uploadingAlbums().has(albumId);
+  }
+
+  private setUploading(albumId: string, uploading: boolean): void {
+    this.uploadingAlbums.update((current) => {
+      const next = new Set(current);
+      if (uploading) next.add(albumId);
+      else next.delete(albumId);
+      return next;
     });
   }
 

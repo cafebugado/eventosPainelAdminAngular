@@ -38,9 +38,16 @@
           </div>
 
           <div class="add-photo-row">
-            <button mat-stroked-button (click)="fileInput.click()">
-              <mat-icon aria-hidden="true">upload</mat-icon>
-              Enviar foto
+            <button mat-stroked-button [disabled]="isUploading(album.id)" (click)="fileInput.click()">
+              @if (isUploading(album.id)) {
+                <span class="upload-progress">
+                  <mat-spinner diameter="18" role="presentation" aria-hidden="true" />
+                  Enviando...
+                </span>
+              } @else {
+                <mat-icon aria-hidden="true">upload</mat-icon>
+                Enviar foto
+              }
             </button>
             <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelected(album, $event)" />
 
