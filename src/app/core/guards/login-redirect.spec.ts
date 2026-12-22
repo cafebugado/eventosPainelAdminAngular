@@ -115,6 +115,7 @@ describe('voltar à página depois do login', () => {
     '/admin/dashboardx',
     '/admin/dashboard/../criar-conta',
     '/admin/dashboard//evil.example',
+    '/admin/dashboard/eventos\nx',
   ])('ignora destino fora do painel: %s', async (target) => {
     await harness.navigateByUrl(`/admin?redirect=${encodeURIComponent(target)}`);
 

@@ -13,7 +13,9 @@ const OAUTH_REDIRECT_KEY = 'eventos_admin_oauth_redirect';
 export function safeRedirect(url: unknown): string | null {
   if (typeof url !== 'string') return null;
   if (!/^\/admin\/dashboard(?:[/?#]|$)/.test(url)) return null;
-  if (/[\\\u0000-\u001f]|\/\/|(?:^|\/)\.\.?(?:[/?#]|$)/.test(url)) return null;
+  if (/\\|\/\/|(?:^|\/)\.\.?(?:[/?#]|$)/.test(url)) return null;
+  // Caractere de controle (como tab ou quebra de linha) nunca faz parte de um caminho válido.
+  if ([...url].some((char) => char.charCodeAt(0) < 0x20)) return null;
   return url;
 }
 
