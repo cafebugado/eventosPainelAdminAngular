@@ -2,11 +2,6 @@
 
 .page-header {
   @include page.page-header;
-
-  h1 {
-    margin: 0;
-    font: var(--mat-sys-headline-small);
-  }
 }
 
 .loading-container {
@@ -15,9 +10,39 @@
 
 .settings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px;
   align-items: start;
+}
+
+.settings-card {
+  @include page.outlined-card;
+
+  mat-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    padding: 16px 16px 0 20px;
+  }
+
+  mat-card-title {
+    flex: 1;
+    font: var(--mat-sys-title-medium);
+  }
+
+  mat-card-content {
+    padding: 16px 20px;
+  }
+
+  mat-card-actions {
+    gap: 8px;
+    padding: 0 20px 20px;
+  }
+}
+
+.item-action {
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .settings-form {
@@ -33,22 +58,12 @@
 .avatar-preview {
   width: 64px;
   height: 64px;
+  margin-bottom: 8px;
   border-radius: 50%;
   object-fit: cover;
-  align-self: center;
 }
 
 .provider-info {
-  color: var(--mat-sys-on-surface-variant);
   margin: 0;
-}
-
-mat-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  mat-card-title {
-    flex: 1;
-  }
+  color: var(--mat-sys-on-surface-variant);
 }

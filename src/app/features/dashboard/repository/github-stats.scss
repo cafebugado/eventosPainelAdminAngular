@@ -2,11 +2,6 @@
 
 .page-header {
   @include page.page-header;
-
-  h1 {
-    margin: 0;
-    font: var(--mat-sys-headline-small);
-  }
 }
 
 .loading-container {
@@ -26,39 +21,52 @@
   gap: 16px;
 }
 
-.stat-card {
-  mat-card-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    text-align: center;
-  }
+.stat-card,
+.list-card {
+  @include page.outlined-card;
 }
 
-.stat-value {
-  font: var(--mat-sys-headline-medium);
-  font-weight: 600;
+.stat-card mat-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
 }
 
 .stat-label {
   color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
+  font: var(--mat-sys-body-medium);
+}
+
+.stat-value {
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-headline-small);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 16px;
   align-items: start;
 }
 
 .list-card {
+  mat-card-header {
+    padding: 16px 16px 0;
+  }
+
+  mat-card-title {
+    font: var(--mat-sys-title-small);
+  }
+
   mat-card-content {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 2px;
     max-height: 360px;
+    padding: 8px;
     overflow-y: auto;
   }
 }
@@ -66,27 +74,29 @@
 .list-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   padding: 8px;
-  border-radius: 8px;
-  text-decoration: none;
+  border-radius: var(--app-radius-control);
   color: inherit;
+  text-decoration: none;
+  transition: background-color var(--app-duration-fast) var(--app-ease);
 
   &:hover {
-    background: var(--mat-sys-surface-container-highest);
+    background: var(--mat-sys-surface-container-high);
   }
 }
 
 .item-main {
   display: flex;
-  flex-direction: column;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
 }
 
 .item-title {
-  font-weight: 500;
   overflow: hidden;
+  font: var(--mat-sys-body-medium);
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -94,32 +104,37 @@
 .item-meta {
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
+  font-variant-numeric: tabular-nums;
 }
 
 .contributor-avatar {
+  flex: none;
   width: 32px;
   height: 32px;
   border-radius: 50%;
   object-fit: cover;
 }
 
+// Estado do PR: aberto ainda pede atenção; mergeado e fechado já terminaram.
 .pr-state {
-  font: var(--mat-sys-label-small);
-  text-transform: capitalize;
-
-  &--merged {
-    background: #8250df;
-    color: #fff;
-  }
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--app-radius-chip);
+  font: var(--mat-sys-label-medium);
 
   &--open {
-    background: #2da44e;
-    color: #fff;
+    background: color-mix(in srgb, var(--app-success) 12%, transparent);
+    color: var(--app-success);
+  }
+
+  &--merged {
+    background: var(--mat-sys-surface-container-highest);
+    color: var(--mat-sys-on-surface);
   }
 
   &--closed {
-    background: #cf222e;
-    color: #fff;
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface-variant);
   }
 }
 
