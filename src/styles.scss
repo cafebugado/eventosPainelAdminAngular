@@ -1,39 +1,103 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Tema do painel: Material 3 gerado a partir do laranja da marca (#ff6b00),
+// com superfícies neutras em tom de pedra. Os valores de claro e escuro usam
+// light-dark(), resolvido pelo `color-scheme` do body, que o ThemeService
+// define junto com a classe `.dark-theme`.
 @use '@angular/material' as mat;
+@use './app/shared/styles/theme-colors';
 @use './app/shared/styles/buttons';
+
+@include buttons.styles;
 
 html {
   height: 100%;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: theme-colors.$primary-palette,
+        tertiary: theme-colors.$tertiary-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: 'DM Sans',
+        brand-family: 'DM Sans',
+        regular-weight: 400,
+        medium-weight: 500,
+        bold-weight: 600,
+      ),
       density: 0,
     )
   );
+
+  @include mat.theme-overrides(
+    (
+      // Superfícies
+      background: light-dark(#fafaf9, #151413),
+      surface: light-dark(#fafaf9, #151413),
+      surface-container-lowest: light-dark(#ffffff, #0f0e0d),
+      surface-container-low: light-dark(#ffffff, #1c1b19),
+      surface-container: light-dark(#f5f4f2, #211f1d),
+      surface-container-high: light-dark(#efeeec, #262422),
+      surface-container-highest: light-dark(#e8e6e3, #2e2c29),
+      surface-tint: transparent,
+      // Texto e linhas
+      on-background: light-dark(#1c1a17, #edebe8),
+      on-surface: light-dark(#1c1a17, #edebe8),
+      on-surface-variant: light-dark(#57534e, #a8a29e),
+      outline: light-dark(#8a847d, #8a847d),
+      outline-variant: light-dark(rgb(28 26 23 / 10%), rgb(237 235 232 / 10%)),
+      // Acento. Como cor de texto e controle, o laranja escurece no claro para
+      // passar de 4,5:1 sobre branco; o preenchimento dos botões usa --app-accent.
+      primary: light-dark(#b34700, #ff6b00),
+      on-primary: light-dark(#ffffff, #1c1a17),
+      primary-container: light-dark(#ffede6, #3a1e0c),
+      on-primary-container: light-dark(#7a3000, #ffb693),
+      // Secundário e terciário ficam neutros: o laranja é o único acento.
+      secondary: light-dark(#57534e, #a8a29e),
+      secondary-container: light-dark(#efeeec, #2e2c29),
+      on-secondary-container: light-dark(#1c1a17, #edebe8),
+      tertiary: light-dark(#57534e, #a8a29e),
+      // Erro
+      error: light-dark(#dc2626, #f06a6e),
+      on-error: light-dark(#ffffff, #1c1a17),
+      error-container: light-dark(#fdecec, #3b1416),
+      on-error-container: light-dark(#991b1b, #fbc4c5),
+      // Formas: chips 6 e diálogos 16; cards seguem o padrão de 12
+      corner-small: 6px,
+      corner-extra-large: 16px,
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--mat-sys-surface-container-low),
+    )
+  );
+
+  // Papéis que o Material não tem. Componentes usam estes nomes, nunca hex.
+  --app-accent: #ff6b00;
+  --app-on-accent: #1c1a17;
+  --app-accent-ink: var(--mat-sys-primary);
+  --app-text-muted: light-dark(#78716c, #8a847d);
+  --app-success: light-dark(#15803d, #4cc38a);
+  --app-warning: light-dark(#a16207, #e2b340);
+  --app-destructive: #dc2626;
+  --app-on-destructive: #ffffff;
+  --app-focus-ring: light-dark(#b34700, #ff6b00);
+  --app-radius-chip: 6px;
+  --app-radius-control: 8px;
+  --app-radius-card: 12px;
+  --app-radius-dialog: 16px;
+  --app-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --app-duration-fast: 150ms;
+  --app-duration-enter: 300ms;
 }
 
 body {
-  // Default the application to a light color theme. ThemeService toggles this
-  // to `dark` (via the `.dark-theme` class below) or `light` based on user
-  // preference, persisted in localStorage.
+  // Começa no claro. O ThemeService troca para escuro com a classe
+  // `.dark-theme` e o `color-scheme`, que decide o lado de cada light-dark().
   color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
   margin: 0;
   height: 100%;
 
@@ -41,7 +105,30 @@ body {
     color-scheme: dark;
   }
 }
-/* You can add global styles to this file, and also import other style files */
+
+// Foco visível para quem navega pelo teclado. Campos de formulário do Material
+// já mostram o próprio foco, por isso ficam de fora.
+:where(a, button, summary, [role='button'], [role='link'], [tabindex]:not([tabindex='-1'])):not(
+    .mat-mdc-select
+  ):focus-visible {
+  outline: 2px solid var(--app-focus-ring);
+  outline-offset: 2px;
+}
+
+// Movimento reduzido. Os !important são necessários para vencer as transições
+// e animações declaradas nos componentes. Spinner e barra de progresso seguem
+// girando, porque indicam carregamento.
+@media (prefers-reduced-motion: reduce) {
+  *:not(.mat-mdc-progress-spinner, .mat-mdc-progress-spinner *, .mat-mdc-progress-bar, .mat-mdc-progress-bar *),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 
 // Login page - light theme overrides
 .login-page {

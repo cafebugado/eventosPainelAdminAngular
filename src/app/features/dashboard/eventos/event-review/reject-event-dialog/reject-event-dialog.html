@@ -22,7 +22,7 @@
 
 <mat-dialog-actions align="end">
   <button mat-flat-button class="cancel-action-button" (click)="cancel()">Cancelar</button>
-  <button mat-flat-button color="warn" [disabled]="motivo.invalid" (click)="confirm()">
+  <button mat-flat-button class="destructive-action-button" [disabled]="motivo.invalid" (click)="confirm()">
     Confirmar recusa
   </button>
 </mat-dialog-actions>
