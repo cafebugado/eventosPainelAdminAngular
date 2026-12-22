@@ -20,6 +20,7 @@ import {
   map,
   of,
   switchMap,
+  tap,
   throwError,
 } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -598,6 +599,14 @@ export class EventForm implements OnInit {
           }
 
           return save$.pipe(
+            // Evento novo fica registrado já aqui: qualquer falha daqui em diante
+            // deve completar este evento, não criar outro.
+            tap((saved) => {
+              if (this.isEdit) return;
+              this.createdEvent = saved;
+              this.eventId = saved.id;
+              this.createdFieldsKey = this.fieldsKey(formData);
+            }),
             switchMap((saved) =>
               forkJoin({
                 saved: of(saved),
@@ -617,7 +626,7 @@ export class EventForm implements OnInit {
         next: ({ saved, tags, image }) => {
           const failures = [tags.failure, image.failure].filter((f): f is SaveStepFailure => !!f);
           if (failures.length) {
-            this.handlePartialSave(saved, formData, image.value, failures);
+            this.handlePartialSave(image.value, failures);
             return;
           }
 
@@ -638,8 +647,7 @@ export class EventForm implements OnInit {
             this.setDuplicateNameError();
             return;
           }
-          // Sessão expirada já é avisada pelo interceptor, que também desloga.
-          if (error?.status === 401) return;
+          if (this.sessionEnded(error)) return;
 
           this.notification.showNotification(
             formatApiErrorDetail(error?.error?.detail, 'Erro ao salvar evento'),
@@ -656,9 +664,8 @@ export class EventForm implements OnInit {
   ): Observable<{ value: T | null; failure: SaveStepFailure | null }> {
     return source.pipe(
       map((value) => ({ value, failure: null })),
-      // Sessão expirada segue para o tratamento geral: o interceptor já avisou e deslogou.
       catchError((error) =>
-        error?.status === 401
+        this.sessionEnded(error)
           ? throwError(() => error)
           : of({ value: null, failure: { step: name, error } }),
       ),
@@ -666,17 +673,8 @@ export class EventForm implements OnInit {
   }
 
   /** O evento foi salvo, mas tags ou imagem não: explica o que faltou e mantém a tela. */
-  private handlePartialSave(
-    saved: EventoRead,
-    formData: ReturnType<EventForm['buildPayload']>,
-    image: EventoRead | null,
-    failures: SaveStepFailure[],
-  ): void {
-    if (!this.isEdit) {
-      this.createdEvent = image ?? saved;
-      this.eventId = saved.id;
-      this.createdFieldsKey = this.fieldsKey(formData);
-    }
+  private handlePartialSave(image: EventoRead | null, failures: SaveStepFailure[]): void {
+    if (!this.isEdit && image) this.createdEvent = image;
 
     // A etapa de imagem que deu certo não se repete na próxima tentativa.
     if (image && this.selectedImageFile()) {
@@ -695,6 +693,11 @@ export class EventForm implements OnInit {
       `${what}, mas não foi possível ${missing}.${reason ? ` ${reason}.` : ''} Salve de novo para concluir.`,
       'error',
     );
+  }
+
+  /** 401 de sessão expirada: o interceptor já avisou e deslogou, nada a acrescentar. */
+  private sessionEnded(error: unknown): boolean {
+    return (error as { status?: number })?.status === 401 && !this.authService.isAuthenticated();
   }
 
   /** Campos do evento, sem a imagem, para saber se mudaram depois da criação. */

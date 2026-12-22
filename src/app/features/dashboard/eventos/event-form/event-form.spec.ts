@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { of, throwError } from 'rxjs';
 import { SKIP_ERROR_NOTIFICATION } from '../../../../core/http/error-notification.context';
 import { EventoRead } from '../../../../core/models/evento.model';
+import { AuthService } from '../../../../core/services/auth.service';
 import { TagRead } from '../../../../core/models/tag.model';
 import { EventService } from '../../../../core/services/event.service';
 import { TagService } from '../../../../core/services/tag.service';
@@ -157,6 +158,7 @@ describe('EventForm (salvar)', () => {
 
   it('sessão expirada nas tags não mostra o aviso de salvamento parcial', () => {
     const { component, spies } = setup();
+    vi.spyOn(TestBed.inject(AuthService), 'isAuthenticated').mockReturnValue(false);
     fillNewEvent(component);
     spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 401, error: {} })));
 
@@ -164,6 +166,35 @@ describe('EventForm (salvar)', () => {
 
     expect(spies.notify).not.toHaveBeenCalled();
     expect(spies.navigate).not.toHaveBeenCalled();
+  });
+
+  it('401 sem sessão encerrada (token antigo) nas tags avisa e guarda o evento criado', () => {
+    const { component, spies } = setup();
+    vi.spyOn(TestBed.inject(AuthService), 'isAuthenticated').mockReturnValue(true);
+    fillNewEvent(component);
+    spies.create.mockReturnValue(of({ ...EVENT, imagem: null }));
+    spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 401, error: {} })));
+
+    component.onSubmit();
+    expect(spies.notify).toHaveBeenCalledTimes(1);
+    expect(spies.notify.mock.calls[0][0]).toMatch(
+      /Evento criado, mas não foi possível salvar as tags/,
+    );
+
+    component.onSubmit();
+    expect(spies.create).toHaveBeenCalledTimes(1);
+    expect(spies.navigate).toHaveBeenCalledWith(['/admin/dashboard/eventos']);
+  });
+
+  it('401 sem sessão encerrada ao criar mostra o aviso de erro', () => {
+    const { component, spies } = setup();
+    vi.spyOn(TestBed.inject(AuthService), 'isAuthenticated').mockReturnValue(true);
+    fillNewEvent(component);
+    spies.create.mockReturnValue(throwError(() => ({ status: 401, error: {} })));
+
+    component.onSubmit();
+
+    expect(spies.notify).toHaveBeenCalledWith('Erro ao salvar evento', 'error');
   });
 
   it('se a atualização falha, a imagem removida não é apagada', () => {
