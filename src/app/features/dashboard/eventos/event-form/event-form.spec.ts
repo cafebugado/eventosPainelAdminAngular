@@ -504,6 +504,34 @@ describe('EventForm (capa do evento)', () => {
     expect(component.formActionsDisabled()).toBe(true);
   });
 
+  it('remover a imagem antes de a prévia ficar pronta não traz o arquivo de volta', async () => {
+    const { component } = setup();
+    const reads = controlledReads();
+    const readers: { onload: (() => void) | null; result: string }[] = [];
+    vi.stubGlobal(
+      'FileReader',
+      class {
+        onload: (() => void) | null = null;
+        result = 'data:image/png;base64,eA==';
+        readAsDataURL() {
+          readers.push(this);
+        }
+      },
+    );
+
+    component.onImageFileSelected(pick(png('capa-nova.png')) as unknown as Event);
+    reads.finish(0);
+    await settle();
+    expect(component.imageProcessing()).toBe(false);
+
+    component.onRemoveImage();
+    readers[0].onload?.();
+
+    expect(component.imagePreview()).toBeNull();
+    expect(component.selectedImageFile()).toBeUndefined();
+    expect(component.imageRemoved()).toBe(true);
+  });
+
   it('digitar uma URL durante o processamento cancela o arquivo em andamento', async () => {
     const { component } = setup();
     const reads = controlledReads();

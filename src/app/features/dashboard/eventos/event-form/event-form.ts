@@ -488,9 +488,11 @@ export class EventForm implements OnInit {
       });
   }
 
-  /** Descarta a leitura em andamento: a escolha seguinte (URL ou remoção) vale. */
+  /**
+   * Descarta o arquivo em andamento, inclusive a prévia que ainda vai chegar:
+   * a escolha seguinte (URL, remoção ou outro arquivo) vale.
+   */
   private cancelImageProcessing(): void {
-    if (!this.imageProcessing()) return;
     this.imageSelection++;
     this.imageProcessing.set(false);
   }
