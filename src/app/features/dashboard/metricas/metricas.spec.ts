@@ -10,8 +10,8 @@ describe('Metricas', () => {
     // O ThemeService lê a preferência do sistema; o jsdom não implementa matchMedia.
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
-      addEventListener() {},
-      removeEventListener() {},
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
     }));
     TestBed.configureTestingModule({
       imports: [Metricas],
