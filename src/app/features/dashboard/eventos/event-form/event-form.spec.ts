@@ -307,6 +307,17 @@ describe('EventForm (salvar)', () => {
       expect(spies.navigate).not.toHaveBeenCalled();
     });
 
+    it('edição: o salvamento em andamento conta, mesmo que o campo volte ao valor original', () => {
+      const { component, spies } = setup('meetup-angular');
+      spies.update.mockReturnValue(new Subject<EventoRead>());
+      component.form.controls.horario.setValue('20:00');
+
+      component.onSubmit();
+      component.form.controls.horario.setValue('19:00');
+
+      expect(component.hasUnsavedChanges()).toBe(true);
+    });
+
     it('saiu durante o salvamento e as tags falharam: o aviso diz qual evento abrir', () => {
       const { component, fixture, spies } = setup();
       fillNewEvent(component);

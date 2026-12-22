@@ -1,25 +1,36 @@
 import { ESCAPE, hasModifierKey } from '@angular/cdk/keycodes';
 import { inject } from '@angular/core';
 import { AbstractControl, PristineChangeEvent } from '@angular/forms';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef, MatDialogState } from '@angular/material/dialog';
 import { Observable, filter, map, merge, takeUntil } from 'rxjs';
 import { ConfirmDialog, ConfirmDialogData } from './confirm-dialog';
 
 export const DISCARD_MESSAGE = 'O que você digitou ainda não foi salvo e será perdido.';
 
-/** Pergunta antes de descartar o que foi digitado. Emite `true` para descartar. */
+/**
+ * Pergunta antes de descartar o que foi digitado. Emite `true` para descartar.
+ * Se ninguém espera mais a resposta (por exemplo, outra navegação tomou o lugar
+ * desta), o aviso fecha sozinho em vez de ficar órfão na tela.
+ */
 export function confirmDiscard(dialog: MatDialog, message = DISCARD_MESSAGE): Observable<boolean> {
-  return dialog
-    .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
+  return new Observable<boolean>((subscriber) => {
+    const ref = dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
       data: {
         title: 'Descartar alterações?',
         message,
         confirmLabel: 'Descartar',
         cancelLabel: 'Continuar editando',
       },
-    })
-    .afterClosed()
-    .pipe(map((discard) => discard === true));
+    });
+    const answer = ref
+      .afterClosed()
+      .pipe(map((discard) => discard === true))
+      .subscribe(subscriber);
+    return () => {
+      answer.unsubscribe();
+      if (ref.getState() === MatDialogState.OPEN) ref.close();
+    };
+  });
 }
 
 /**

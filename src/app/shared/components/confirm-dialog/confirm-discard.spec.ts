@@ -4,7 +4,7 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AbstractControl } from '@angular/forms';
 import { MatDialog, MatDialogRef, MatDialogState } from '@angular/material/dialog';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { confirmDiscard } from './confirm-discard';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { CommunityFormDialog } from '../../../features/dashboard/communities/community-form-dialog/community-form-dialog';
@@ -114,7 +114,11 @@ describe.each(DIALOGS)('diálogo de %s', (_name, component, data) => {
 
 describe('confirmDiscard', () => {
   function setup(answer: boolean | undefined) {
-    const open = vi.fn(() => ({ afterClosed: () => of(answer) }));
+    const open = vi.fn(() => ({
+      afterClosed: () => of(answer),
+      close: vi.fn(),
+      getState: () => MatDialogState.CLOSED,
+    }));
     return { dialog: { open } as unknown as MatDialog, open };
   }
 
@@ -131,6 +135,20 @@ describe('confirmDiscard', () => {
       confirmLabel: 'Descartar',
       cancelLabel: 'Continuar editando',
     });
+  });
+
+  it('se ninguém espera mais a resposta (a navegação foi trocada por outra), o aviso fecha', () => {
+    const close = vi.fn();
+    const open = vi.fn(() => ({
+      afterClosed: () => new Subject<boolean>(),
+      close,
+      getState: () => MatDialogState.OPEN,
+    }));
+    const subscription = confirmDiscard({ open } as unknown as MatDialog).subscribe();
+
+    subscription.unsubscribe();
+
+    expect(close).toHaveBeenCalled();
   });
 
   it('só "Descartar" deixa sair; fechar o aviso com Esc fica', () => {

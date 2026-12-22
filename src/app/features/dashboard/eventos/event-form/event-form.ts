@@ -531,7 +531,7 @@ export class EventForm implements OnInit, OnDestroy, PendingChanges {
 
   hasUnsavedChanges(): boolean {
     if (this.leaving) return false;
-    if (this.createdEvent || this.imageProcessing()) return true;
+    if (this.saving() || this.createdEvent || this.imageProcessing()) return true;
     return this.isEdit ? this.hasEditChanges() : this.hasCreateInformation();
   }
 
