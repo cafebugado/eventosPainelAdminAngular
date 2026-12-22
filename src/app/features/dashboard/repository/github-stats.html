@@ -7,7 +7,7 @@
 </div>
 
 <mat-tab-group>
-  @for (panel of panels(); track panel.repo) {
+  @for (panel of panels(); track panel.repo; let i = $index) {
     <mat-tab [label]="panel.label">
       @if (panel.loading) {
         <div class="loading-container">
@@ -15,7 +15,9 @@
         </div>
       } @else {
         <div class="panel-content">
-          @if (panel.stats) {
+          @if (panel.failed.includes('stats')) {
+            <app-load-error message="Não foi possível carregar os números do repositório" (retry)="refreshPanel(i)" />
+          } @else if (panel.stats) {
             <div class="stats-grid">
               <mat-card appearance="outlined" class="stat-card">
                 <mat-card-content>
@@ -58,15 +60,19 @@
                 <mat-card-title>Commits recentes</mat-card-title>
               </mat-card-header>
               <mat-card-content>
-                @for (commit of panel.commits; track commit.sha) {
-                  <a class="list-item" [href]="commit.html_url" target="_blank" rel="noopener">
-                    <div class="item-main">
-                      <span class="item-title">{{ commit.message }}</span>
-                      <span class="item-meta">{{ commit.author }} · {{ commit.date | date: 'dd/MM/yyyy HH:mm' }}</span>
-                    </div>
-                  </a>
-                } @empty {
-                  <p class="empty-message">Nenhum commit encontrado</p>
+                @if (panel.failed.includes('commits')) {
+                  <app-load-error message="Não foi possível carregar os commits" (retry)="refreshPanel(i)" />
+                } @else {
+                  @for (commit of panel.commits; track commit.sha) {
+                    <a class="list-item" [href]="commit.html_url" target="_blank" rel="noopener">
+                      <div class="item-main">
+                        <span class="item-title">{{ commit.message }}</span>
+                        <span class="item-meta">{{ commit.author }} · {{ commit.date | date: 'dd/MM/yyyy HH:mm' }}</span>
+                      </div>
+                    </a>
+                  } @empty {
+                    <p class="empty-message">Nenhum commit encontrado</p>
+                  }
                 }
               </mat-card-content>
             </mat-card>
@@ -76,16 +82,20 @@
                 <mat-card-title>Pull requests recentes</mat-card-title>
               </mat-card-header>
               <mat-card-content>
-                @for (pr of panel.prs; track pr.number) {
-                  <a class="list-item" [href]="pr.html_url" target="_blank" rel="noopener">
-                    <div class="item-main">
-                      <span class="item-title">#{{ pr.number }} {{ pr.title }}</span>
-                      <span class="item-meta">{{ pr.user }} · {{ pr.created_at | date: 'dd/MM/yyyy' }}</span>
-                    </div>
-                    <span [class]="'pr-state pr-state--' + pr.state">{{ prStateLabel(pr.state) }}</span>
-                  </a>
-                } @empty {
-                  <p class="empty-message">Nenhum pull request encontrado</p>
+                @if (panel.failed.includes('prs')) {
+                  <app-load-error message="Não foi possível carregar os pull requests" (retry)="refreshPanel(i)" />
+                } @else {
+                  @for (pr of panel.prs; track pr.number) {
+                    <a class="list-item" [href]="pr.html_url" target="_blank" rel="noopener">
+                      <div class="item-main">
+                        <span class="item-title">#{{ pr.number }} {{ pr.title }}</span>
+                        <span class="item-meta">{{ pr.user }} · {{ pr.created_at | date: 'dd/MM/yyyy' }}</span>
+                      </div>
+                      <span [class]="'pr-state pr-state--' + pr.state">{{ prStateLabel(pr.state) }}</span>
+                    </a>
+                  } @empty {
+                    <p class="empty-message">Nenhum pull request encontrado</p>
+                  }
                 }
               </mat-card-content>
             </mat-card>
@@ -95,16 +105,20 @@
                 <mat-card-title>Top contribuidores</mat-card-title>
               </mat-card-header>
               <mat-card-content>
-                @for (contributor of panel.contributors; track contributor.login) {
-                  <a class="list-item" [href]="contributor.html_url" target="_blank" rel="noopener">
-                    <img [src]="contributor.avatar_url" [alt]="contributor.login" class="contributor-avatar" loading="lazy" />
-                    <div class="item-main">
-                      <span class="item-title">{{ contributor.login }}</span>
-                      <span class="item-meta">{{ contributor.contributions }} contribuições</span>
-                    </div>
-                  </a>
-                } @empty {
-                  <p class="empty-message">Nenhum contribuidor encontrado</p>
+                @if (panel.failed.includes('contributors')) {
+                  <app-load-error message="Não foi possível carregar os contribuidores" (retry)="refreshPanel(i)" />
+                } @else {
+                  @for (contributor of panel.contributors; track contributor.login) {
+                    <a class="list-item" [href]="contributor.html_url" target="_blank" rel="noopener">
+                      <img [src]="contributor.avatar_url" [alt]="contributor.login" class="contributor-avatar" loading="lazy" />
+                      <div class="item-main">
+                        <span class="item-title">{{ contributor.login }}</span>
+                        <span class="item-meta">{{ contributor.contributions }} contribuições</span>
+                      </div>
+                    </a>
+                  } @empty {
+                    <p class="empty-message">Nenhum contribuidor encontrado</p>
+                  }
                 }
               </mat-card-content>
             </mat-card>

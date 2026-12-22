@@ -26,10 +26,12 @@ import {
 import { NotificationService } from '../../../shared/services/notification.service';
 import { minAgeValidator } from '../../../shared/validators/min-age.validator';
 import { ChangePasswordDialog } from './change-password-dialog/change-password-dialog';
+import { LoadError } from '../../../shared/components/load-error/load-error';
 
 @Component({
   selector: 'app-settings',
   imports: [
+    LoadError,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -51,6 +53,7 @@ export class Settings implements OnInit {
   private readonly dialog = inject(MatDialog);
 
   readonly loading = this.profileService.loading;
+  readonly loadError = signal(false);
   readonly generoOpcoes = GENERO_OPCOES;
   readonly nivelExperienciaOpcoes = NIVEL_EXPERIENCIA_OPCOES;
 
@@ -87,9 +90,19 @@ export class Settings implements OnInit {
     this.personalForm.disable();
     this.professionalForm.disable();
 
-    this.profileService.getMyProfile().subscribe((profile) => {
-      this.patchPersonalForm(profile);
-      this.patchProfessionalForm(profile);
+    this.loadProfile();
+  }
+
+  loadProfile(): void {
+    this.loadError.set(false);
+    this.profileService.getMyProfile().subscribe({
+      next: (profile) => {
+        this.patchPersonalForm(profile);
+        this.patchProfessionalForm(profile);
+      },
+      // 404 é perfil ainda não criado: o formulário vazio é o caminho para criá-lo.
+      // Qualquer outra falha não pode abrir o formulário vazio para edição.
+      error: (err: { status?: number }) => this.loadError.set(err?.status !== 404),
     });
   }
 

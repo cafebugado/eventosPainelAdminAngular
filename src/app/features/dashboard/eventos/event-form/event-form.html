@@ -31,6 +31,8 @@
     <div class="loading-container">
       <mat-spinner diameter="40" />
     </div>
+  } @else if (loadError()) {
+    <app-load-error message="Não foi possível carregar o evento" (retry)="retryLoad()" />
   } @else {
     @if (event()?.status === 'recusado' && event()?.motivo_recusa) {
       <div class="rejection-notice">

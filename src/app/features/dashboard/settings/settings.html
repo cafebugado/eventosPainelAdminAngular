@@ -6,6 +6,8 @@
   <div class="loading-container">
     <mat-spinner diameter="40" />
   </div>
+} @else if (loadError()) {
+  <app-load-error message="Não foi possível carregar o seu perfil" (retry)="loadProfile()" />
 } @else {
   <div class="settings-grid">
     <mat-card appearance="outlined" class="settings-card">

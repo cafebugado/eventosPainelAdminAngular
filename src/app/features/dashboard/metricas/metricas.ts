@@ -14,6 +14,7 @@ import { BaseChartDirective } from 'ng2-charts';
 import { EventoMetrics, EventoStatus } from '../../../core/models/evento.model';
 import { EventService } from '../../../core/services/event.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { LoadError } from '../../../shared/components/load-error/load-error';
 
 Chart.register(...registerables);
 Chart.defaults.font.family = "'DM Sans', system-ui, sans-serif";
@@ -28,7 +29,7 @@ const STATUS_LABELS: Record<EventoStatus, string> = {
 
 @Component({
   selector: 'app-metricas',
-  imports: [MatCardModule, MatProgressSpinnerModule, BaseChartDirective],
+  imports: [LoadError, MatCardModule, MatProgressSpinnerModule, BaseChartDirective],
   templateUrl: './metricas.html',
   styleUrl: './metricas.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +41,7 @@ export class Metricas implements OnInit {
 
   readonly metrics = signal<EventoMetrics | null>(null);
   readonly metricsLoading = signal(false);
+  readonly metricsError = signal(false);
 
   // As cores vêm das variáveis do metricas.scss, que mudam com a classe
   // .dark-theme. Ler o tema aqui faz os gráficos recalcularem ao trocar o tema.
@@ -389,14 +391,18 @@ export class Metricas implements OnInit {
     this.loadMetrics();
   }
 
-  private loadMetrics(): void {
+  loadMetrics(): void {
     this.metricsLoading.set(true);
+    this.metricsError.set(false);
     this.eventService.getEventMetrics().subscribe({
       next: (metrics) => {
         this.metrics.set(metrics);
         this.metricsLoading.set(false);
       },
-      error: () => this.metricsLoading.set(false),
+      error: () => {
+        this.metricsLoading.set(false);
+        this.metricsError.set(true);
+      },
     });
   }
 }
