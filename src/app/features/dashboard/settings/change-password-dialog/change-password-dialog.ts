@@ -17,7 +17,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { AuthService } from '../../../../core/services/auth.service';
+import { formatApiErrorDetail } from '../../../../core/http/api-error-message';
+import { AuthService, isWrongCurrentPassword } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../shared/services/notification.service';
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
@@ -84,11 +85,11 @@ export class ChangePasswordDialog {
       },
       error: (error) => {
         this.loading.set(false);
-        if (error?.status === 401) {
+        if (error?.status === 401 && isWrongCurrentPassword(error?.error?.detail)) {
           this.form.controls.currentPassword.setErrors({ invalid: true });
-        } else {
+        } else if (error?.status !== 401) {
           this.notification.showNotification(
-            'Não foi possível atualizar a senha. Tente novamente.',
+            formatApiErrorDetail(error?.error?.detail, 'Não foi possível atualizar a senha. Tente novamente.'),
             'error',
           );
         }

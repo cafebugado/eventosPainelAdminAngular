@@ -7,6 +7,9 @@ import { NotificationService } from '../../shared/services/notification.service'
 import { SKIP_ERROR_NOTIFICATION } from '../http/error-notification.context';
 import { AuthService } from '../services/auth.service';
 import { errorInterceptor } from './error.interceptor';
+import * as Sentry from '@sentry/angular';
+
+vi.mock('@sentry/angular', () => ({ captureException: vi.fn() }));
 
 describe('errorInterceptor', () => {
   let http: HttpClient;
@@ -60,6 +63,14 @@ describe('errorInterceptor', () => {
   it('não notifica quando a requisição usa SKIP_ERROR_NOTIFICATION', () => {
     failWith({ detail: 'x' }, 422, 'Unprocessable Content', new HttpContext().set(SKIP_ERROR_NOTIFICATION, true));
 
+    expect(showNotification).not.toHaveBeenCalled();
+  });
+
+  it('registra 5xx no Sentry mesmo quando a tela trata a mensagem', () => {
+    vi.mocked(Sentry.captureException).mockClear();
+    failWith({ detail: 'x' }, 500, 'Internal Server Error', new HttpContext().set(SKIP_ERROR_NOTIFICATION, true));
+
+    expect(Sentry.captureException).toHaveBeenCalled();
     expect(showNotification).not.toHaveBeenCalled();
   });
 });

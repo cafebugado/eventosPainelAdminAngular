@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { withRetry } from '../http/api-client';
 import { GaleriaAlbumCreate, GaleriaAlbumRead, GaleriaAlbumUpdate, GaleriaFotoRead } from '../models/gallery.model';
+import { SessionDataService } from './session-data.service';
 
 @Injectable({ providedIn: 'root' })
 export class GalleryService {
@@ -12,6 +13,10 @@ export class GalleryService {
 
   readonly albums = signal<GaleriaAlbumRead[]>([]);
   readonly loading = signal(false);
+
+  constructor() {
+    inject(SessionDataService).register(() => this.albums.set([]));
+  }
 
   getAlbuns(): Observable<GaleriaAlbumRead[]> {
     this.loading.set(true);

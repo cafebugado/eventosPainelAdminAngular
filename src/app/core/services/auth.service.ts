@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -11,9 +11,21 @@ import {
   RegisterResponse,
   UpdatePasswordRequest,
 } from '../models/auth.model';
+import { IS_CREDENTIAL_ERROR, SKIP_ERROR_NOTIFICATION } from '../http/error-notification.context';
+import { SessionDataService } from './session-data.service';
 
 const SESSION_STORAGE_KEY = 'eventos_admin_session';
 const OAUTH_PROVIDER_STORAGE_KEY = 'eventos_admin_oauth_provider';
+
+/** `detail` que a API devolve com 401 quando a senha atual está errada na troca de senha. */
+export const WRONG_CURRENT_PASSWORD_DETAIL = 'Senha atual incorreta';
+
+/** Compara o `detail` ignorando caixa, espaços e ponto final. */
+export function isWrongCurrentPassword(detail: unknown): boolean {
+  if (typeof detail !== 'string') return false;
+  const normalized = detail.trim().replace(/\.$/, '').toLowerCase();
+  return normalized === WRONG_CURRENT_PASSWORD_DETAIL.toLowerCase();
+}
 
 /**
  * Auth contra o backend (`/auth/*`). Login devolve `AuthSession` (access_token
@@ -24,6 +36,7 @@ const OAUTH_PROVIDER_STORAGE_KEY = 'eventos_admin_oauth_provider';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl;
+  private readonly sessionData = inject(SessionDataService);
 
   private readonly sessionSignal = signal<AuthSession | null>(this.loadSession());
 
@@ -34,7 +47,12 @@ export class AuthService {
 
   signIn(email: string, password: string): Observable<AuthSession> {
     const body: LoginRequest = { email, password };
-    return this.http.post<AuthSession>(`${this.baseUrl}/auth/login`, body).pipe(
+    // A tela de login mostra o erro no formulário; o aviso genérico duplicaria.
+    // Um 401 aqui é sempre credencial errada, nunca sessão expirada.
+    const context = new HttpContext()
+      .set(SKIP_ERROR_NOTIFICATION, true)
+      .set(IS_CREDENTIAL_ERROR, () => true);
+    return this.http.post<AuthSession>(`${this.baseUrl}/auth/login`, body, { context }).pipe(
       tap((session) => this.setSession(session)),
     );
   }
@@ -88,15 +106,23 @@ export class AuthService {
 
   updatePassword(senhaAtual: string, novaSenha: string): Observable<void> {
     const body: UpdatePasswordRequest = { senha_atual: senhaAtual, nova_senha: novaSenha };
-    return this.http.post<void>(`${this.baseUrl}/auth/update-password`, body);
+    // Senha atual errada é erro de credencial; qualquer outro 401 é sessão expirada.
+    // O diálogo mostra a própria mensagem, então o aviso genérico fica desligado.
+    const context = new HttpContext()
+      .set(SKIP_ERROR_NOTIFICATION, true)
+      .set(IS_CREDENTIAL_ERROR, isWrongCurrentPassword);
+    return this.http.post<void>(`${this.baseUrl}/auth/update-password`, body, { context });
   }
 
   private setSession(session: AuthSession): void {
+    // Outra pessoa entrando na mesma aba não pode ver os dados da anterior.
+    if (this.sessionSignal()?.user?.id !== session.user.id) this.sessionData.clear();
     this.sessionSignal.set(session);
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   }
 
   private clearSession(): void {
+    this.sessionData.clear();
     this.sessionSignal.set(null);
     localStorage.removeItem(SESSION_STORAGE_KEY);
   }

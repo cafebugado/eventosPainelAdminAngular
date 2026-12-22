@@ -10,6 +10,7 @@ import {
   ContributorUpdate,
   GitHubUserInfo,
 } from '../models/contributor.model';
+import { SessionDataService } from './session-data.service';
 
 @Injectable({ providedIn: 'root' })
 export class ContributorService {
@@ -18,6 +19,10 @@ export class ContributorService {
 
   readonly contributors = signal<ContributorRead[]>([]);
   readonly loading = signal(false);
+
+  constructor() {
+    inject(SessionDataService).register(() => this.contributors.set([]));
+  }
 
   getContributors(): Observable<ContributorRead[]> {
     this.loading.set(true);
