@@ -1,40 +1,25 @@
 <div class="login-page">
 
-  <div class="login-bg" aria-hidden="true">
-    <div class="bg-orb bg-orb--1"></div>
-    <div class="bg-orb bg-orb--2"></div>
-    <div class="bg-orb bg-orb--3"></div>
-    <div class="bg-wave"></div>
-    <ul class="bg-particles">
-      <li></li><li></li><li></li><li></li><li></li>
-      <li></li><li></li><li></li><li></li><li></li>
-    </ul>
-  </div>
 
   <div class="login-container">
-    <mat-card class="login-card">
-      <mat-card-header class="login-card-header">
+    <mat-card appearance="outlined" class="login-card login-card--wide">
+      <header class="login-card-header">
         <img src="logoEventosCafeBugado.png" alt="Eventos Café Bugado" class="login-logo" />
-        <mat-card-subtitle class="login-subtitle">Painel Administrativo</mat-card-subtitle>
-      </mat-card-header>
+        <p class="login-subtitle">Painel administrativo</p>
+      </header>
 
-      <div class="login-divider"></div>
-
-      <mat-card-content class="login-content">
+      <div class="login-content">
 
         @if (emailConfirmationPending()) {
-          <div class="email-confirmation">
-            <mat-icon class="confirmation-icon">mark_email_unread</mat-icon>
-            <h2 class="confirmation-title">Verifique seu email</h2>
-            <p class="confirmation-text">
+          <div class="auth-status">
+            <mat-icon class="auth-status-icon" aria-hidden="true">mark_email_unread</mat-icon>
+            <h2 class="auth-status-title">Verifique seu email</h2>
+            <p class="auth-status-text">
               Enviamos um link de confirmação para o seu endereço de email.
               Acesse sua caixa de entrada e clique no link para ativar sua conta.
             </p>
             <button mat-flat-button routerLink="/admin" class="full-width submit-button">
-              <span class="submit-label">
-                <mat-icon class="submit-icon">login</mat-icon>
-                Já confirmei — ir para Login
-              </span>
+              Já confirmei, ir para o login
             </button>
           </div>
         } @else {
@@ -160,17 +145,17 @@
             </mat-form-field>
 
             @if (errorMessage()) {
-              <p class="error-message">{{ errorMessage() }}</p>
+              <p class="error-message" role="alert">{{ errorMessage() }}</p>
             }
 
             <button mat-flat-button type="submit" class="full-width submit-button" [disabled]="loading()">
               @if (loading()) {
-                <mat-spinner diameter="20" class="submit-spinner"></mat-spinner>
-              } @else {
-                <span class="submit-label">
-                  <mat-icon class="submit-icon">person_add</mat-icon>
-                  Criar conta
+                <span class="submit-loading">
+                  <mat-spinner diameter="18" class="submit-spinner" aria-hidden="true" />
+                  Criando conta
                 </span>
+              } @else {
+                Criar conta
               }
             </button>
 
@@ -182,7 +167,7 @@
           </form>
         }
 
-      </mat-card-content>
+      </div>
     </mat-card>
   </div>
 </div>
