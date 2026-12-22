@@ -29,7 +29,7 @@
 
   @if (loading()) {
     <div class="loading-container">
-      <mat-spinner diameter="40" />
+      <mat-spinner diameter="40" aria-label="Carregando" />
     </div>
   } @else if (loadError()) {
     <app-load-error message="Não foi possível carregar o evento" (retry)="retryLoad()" />
@@ -224,7 +224,7 @@
           (click)="onSubmit()"
         >
           @if (saving()) {
-            <mat-spinner diameter="20" class="save-spinner" />
+            <mat-spinner diameter="20" class="save-spinner" aria-hidden="true" />
             <span>Salvando evento...</span>
           } @else {
             {{ isEdit ? 'Salvar' : 'Cadastrar evento' }}

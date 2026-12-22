@@ -29,7 +29,7 @@
 
   @if (loading()) {
     <div class="loading-container">
-      <mat-spinner diameter="40" />
+      <mat-spinner diameter="40" aria-label="Carregando" />
     </div>
   } @else if (event(); as selectedEvent) {
     <section class="review-layout">
@@ -133,7 +133,7 @@
         (click)="rejectEvent()"
       >
         @if (reviewing() === 'reject') {
-          <mat-spinner diameter="20" class="action-spinner" />
+          <mat-spinner diameter="20" class="action-spinner" aria-hidden="true" />
           <span>Recusando...</span>
         } @else {
           Recusar evento
@@ -147,7 +147,7 @@
         (click)="approveEvent()"
       >
         @if (reviewing() === 'approve') {
-          <mat-spinner diameter="20" class="action-spinner" />
+          <mat-spinner diameter="20" class="action-spinner" aria-hidden="true" />
           <span>Aprovando...</span>
         } @else {
           Aprovar evento

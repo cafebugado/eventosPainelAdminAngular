@@ -33,7 +33,7 @@
     (click)="confirm()"
   >
     @if (saving()) {
-      <mat-spinner diameter="18" class="save-spinner" />
+      <mat-spinner diameter="18" class="save-spinner" aria-hidden="true" />
       Recusando...
     } @else {
       Confirmar recusa
