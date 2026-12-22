@@ -6,12 +6,18 @@
 
 .caption-input {
   flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
   border: 1px solid var(--mat-sys-outline);
   border-radius: 4px;
-  padding: 4px 8px;
-  font: var(--mat-sys-body-small);
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-small);
+
+  &:focus-visible {
+    outline: 2px solid var(--app-focus-ring);
+    outline-offset: 0;
+  }
 }
 
 .caption-display {
@@ -20,15 +26,22 @@
   justify-content: space-between;
   gap: 4px;
   width: 100%;
-  border: none;
-  background: none;
-  cursor: pointer;
   padding: 4px;
-  font: var(--mat-sys-body-small);
+  border: none;
+  border-radius: 4px;
+  background: none;
   color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-small);
   text-align: left;
+  cursor: pointer;
+  transition: background-color var(--app-duration-fast) var(--app-ease);
+
+  &:hover {
+    background: var(--mat-sys-surface-container);
+  }
 
   mat-icon {
+    flex-shrink: 0;
     font-size: 16px;
     width: 16px;
     height: 16px;
@@ -38,5 +51,4 @@
 
 .caption-placeholder {
   color: var(--mat-sys-on-surface-variant);
-  font-style: italic;
 }

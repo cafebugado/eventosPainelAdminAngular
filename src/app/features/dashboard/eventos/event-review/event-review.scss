@@ -18,17 +18,8 @@
   }
 }
 
-// Voltar é navegação: botão de texto neutro, acima do título.
 .back-action-button {
-  align-self: flex-start;
-  margin: -8px 0 8px -12px;
-
-  @include mat.button-overrides(
-    (
-      text-label-text-color: var(--mat-sys-on-surface-variant),
-      text-state-layer-color: var(--mat-sys-on-surface),
-    )
-  );
+  @include page.back-button;
 }
 
 .loading-container {

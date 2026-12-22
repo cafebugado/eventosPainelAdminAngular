@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -16,6 +17,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
 @Component({
   selector: 'app-users',
   imports: [
+    MatButtonModule,
     MatChipsModule,
     MatFormFieldModule,
     MatIconModule,

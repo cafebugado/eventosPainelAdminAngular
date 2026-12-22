@@ -27,8 +27,12 @@
       <th mat-header-cell *matHeaderCellDef>Permissão</th>
       <td mat-cell *matCellDef="let user">
         @if (isSuperAdmin && !isCurrentUser(user)) {
-          <mat-form-field appearance="outline" class="role-select">
-            <mat-select [value]="user.role" (selectionChange)="changeRole(user, $event.value)">
+          <mat-form-field appearance="outline" class="role-select" subscriptSizing="dynamic">
+            <mat-select
+              [value]="user.role"
+              (selectionChange)="changeRole(user, $event.value)"
+              [attr.aria-label]="'Permissão de ' + (user.nome ?? user.email ?? 'usuário')"
+            >
               @for (role of roles; track role) {
                 <mat-option [value]="role">{{ role | roleLabel }}</mat-option>
               }
@@ -44,7 +48,7 @@
       <th mat-header-cell *matHeaderCellDef></th>
       <td mat-cell *matCellDef="let user">
         @if (isSuperAdmin && !isCurrentUser(user)) {
-          <button mat-icon-button (click)="removeRole(user)" aria-label="Remover acesso">
+          <button mat-icon-button class="item-action" (click)="removeRole(user)" [attr.aria-label]="'Remover acesso de ' + (user.nome ?? user.email ?? 'usuário')">
             <mat-icon>person_remove</mat-icon>
           </button>
         }
@@ -56,6 +60,6 @@
   </table>
 
   @if (users().length === 0) {
-    <p class="empty-message">Nenhum usuário encontrado.</p>
+    <p class="empty-message">Nenhum usuário encontrado</p>
   }
 }
