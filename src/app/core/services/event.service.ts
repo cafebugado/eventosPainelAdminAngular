@@ -28,9 +28,10 @@ export class EventService {
   readonly loading = signal(false);
   private readonly eventPageCache = new Map<string, EventoPage>();
   private loadedAllEvents = false;
+  private readonly sessionData = inject(SessionDataService);
 
   constructor() {
-    inject(SessionDataService).register(() => {
+    this.sessionData.register(() => {
       this.events.set([]);
       this.pagedEvents.set([]);
       this.eventsTotal.set(0);
@@ -41,11 +42,14 @@ export class EventService {
 
   getEvents(): Observable<EventoRead[]> {
     this.loading.set(true);
+    const generation = this.sessionData.generation;
     return withRetry(this.http.get<EventoRead[]>(`${this.baseUrl}/events`), {
       context: 'getEvents',
     }).pipe(
       tap({
         next: (events) => {
+          // Resposta pedida antes de um logout não volta para a memória.
+          if (generation !== this.sessionData.generation) return;
           this.events.set(events);
           this.loadedAllEvents = true;
         },
@@ -94,11 +98,14 @@ export class EventService {
     }
 
     this.loading.set(true);
+    const generation = this.sessionData.generation;
 
     return withRetry(this.http.get<EventoPage>(`${this.baseUrl}/events`, { params }), {
       context: 'getEventsPage',
     }).pipe(
       tap((eventPage) => {
+        // Resposta pedida antes de um logout não volta para a memória nem para o cache.
+        if (generation !== this.sessionData.generation) return;
         this.eventPageCache.set(cacheKey, eventPage);
         this.pagedEvents.set(eventPage.items);
         this.eventsTotal.set(eventPage.total);

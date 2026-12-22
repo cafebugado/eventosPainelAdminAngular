@@ -1,5 +1,5 @@
 import { Observable } from 'rxjs';
-import { retry, timer } from 'rxjs';
+import { retry, throwError, timer } from 'rxjs';
 
 export interface RetryOptions {
   context?: string;
@@ -17,7 +17,9 @@ export function withRetry<T>(source: Observable<T>, options: RetryOptions = {}):
   return source.pipe(
     retry({
       count: maxRetries,
-      delay: (_error, retryCount) => timer(delayMs * retryCount),
+      // 401 não melhora repetindo: a sessão acabou e o interceptor já tratou.
+      delay: (error, retryCount) =>
+        error?.status === 401 ? throwError(() => error) : timer(delayMs * retryCount),
     }),
   );
 }

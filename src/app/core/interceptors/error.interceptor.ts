@@ -19,11 +19,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error) => {
       // Sessão expirada: 401 da nossa API, com alguém logado, que não seja erro
       // de credencial. Vale mesmo quando a tela pediu para não notificar.
+      const apiUnauthorized = error.status === 401 && req.url.startsWith(environment.apiUrl);
       const sessionExpired =
-        error.status === 401 &&
-        req.url.startsWith(environment.apiUrl) &&
-        auth.isAuthenticated() &&
-        !req.context.get(IS_CREDENTIAL_ERROR)(error?.error?.detail);
+        apiUnauthorized && auth.isAuthenticated() && !req.context.get(IS_CREDENTIAL_ERROR)(error?.error?.detail);
+      // Requisições que saíram com token e voltaram depois do logout: a sessão
+      // já foi tratada pela primeira, então não mostram outro aviso.
+      const alreadyLoggedOut = apiUnauthorized && !auth.isAuthenticated() && req.headers.has('Authorization');
+
+      if (alreadyLoggedOut) {
+        return throwError(() => error);
+      }
 
       if (sessionExpired) {
         auth.signOut().subscribe();

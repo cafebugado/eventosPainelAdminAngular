@@ -9,6 +9,7 @@ import { errorInterceptor } from './interceptors/error.interceptor';
 import { AuthSession } from './models/auth.model';
 import { EventoPage } from './models/evento.model';
 import { AuthService } from './services/auth.service';
+import { withRetry } from './http/api-client';
 import { CommunityService } from './services/community.service';
 import { ContributorService } from './services/contributor.service';
 import { EventService } from './services/event.service';
@@ -93,6 +94,18 @@ describe('sessão e login', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
+    it.each(['Senha atual incorreta.', ' senha atual incorreta '])(
+      'aceita variação de pontuação e caixa no detail (%s)',
+      (detail) => {
+        setup(sessionFor('a'));
+
+        auth.updatePassword('errada', 'nova-senha').subscribe({ error: () => undefined });
+        httpMock.expectOne(`${API}/auth/update-password`).flush({ detail }, { status: 401, statusText: 'Unauthorized' });
+
+        expect(auth.isAuthenticated()).toBe(true);
+      },
+    );
+
     it('token vencido durante a troca de senha desloga', () => {
       setup(sessionFor('a'));
 
@@ -133,6 +146,29 @@ describe('sessão e login', () => {
       expect(auth.isAuthenticated()).toBe(false);
       expect(expiredShown()).toBe(true);
       expect(navigate).toHaveBeenCalledWith(['/admin']);
+    });
+
+    it('várias requisições com 401 juntas mostram só "Sessão expirada"', () => {
+      setup(sessionFor('a'));
+
+      http.get(`${API}/tags`).subscribe({ error: () => undefined });
+      http.get(`${API}/communities`).subscribe({ error: () => undefined });
+      const [first, second] = [httpMock.expectOne(`${API}/tags`), httpMock.expectOne(`${API}/communities`)];
+      first.flush({ detail: 'Not authenticated' }, { status: 401, statusText: 'Unauthorized' });
+      second.flush({ detail: 'Not authenticated' }, { status: 401, statusText: 'Unauthorized' });
+
+      expect(showNotification.mock.calls).toEqual([[EXPIRED, 'error']]);
+    });
+
+    it('não repete a requisição depois de um 401', async () => {
+      setup(sessionFor('a'));
+
+      withRetry(http.get(`${API}/tags`), { delayMs: 1 }).subscribe({ error: () => undefined });
+      httpMock.expectOne(`${API}/tags`).flush({ detail: 'Not authenticated' }, { status: 401, statusText: 'Unauthorized' });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      httpMock.expectNone(`${API}/tags`);
+      expect(showNotification.mock.calls).toEqual([[EXPIRED, 'error']]);
     });
 
     it('401 de serviço externo não desloga', () => {
@@ -197,6 +233,32 @@ describe('sessão e login', () => {
       httpMock.expectOne(`${API}/tags`).flush({ detail: 'Token expirado' }, { status: 401, statusText: 'Unauthorized' });
 
       expectCachesEmpty(eventService);
+    });
+
+    it('resposta que chega depois do logout não repõe os dados da pessoa anterior', () => {
+      setup(sessionFor('a'));
+      const eventService = TestBed.inject(EventService);
+      eventService.getEventsPage({ page: 1, pageSize: 10, mine: true }).subscribe();
+      const pending = httpMock.expectOne((req) => req.url === `${API}/events`);
+
+      auth.signOut().subscribe();
+      pending.flush(myEventsPage);
+
+      expect(eventService.pagedEvents()).toEqual([]);
+      eventService.getEventsPage({ page: 1, pageSize: 10, mine: true }).subscribe();
+      httpMock.expectOne((req) => req.url === `${API}/events`).flush({ ...myEventsPage, items: [], total: 0 });
+    });
+
+    it('perfil que chega depois do logout não volta para a memória', () => {
+      setup(sessionFor('a'));
+      const profileService = TestBed.inject(ProfileService);
+      profileService.getMyProfile().subscribe();
+      const pending = httpMock.expectOne(`${API}/users/me/profile`);
+
+      auth.signOut().subscribe();
+      pending.flush({ user_id: 'a', nome: 'Pessoa A' });
+
+      expect(profileService.profile()).toBeNull();
     });
 
     it('entrar com outra pessoa na mesma aba apaga os dados da anterior', () => {

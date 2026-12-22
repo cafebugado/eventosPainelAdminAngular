@@ -20,6 +20,13 @@ const OAUTH_PROVIDER_STORAGE_KEY = 'eventos_admin_oauth_provider';
 /** `detail` que a API devolve com 401 quando a senha atual está errada na troca de senha. */
 export const WRONG_CURRENT_PASSWORD_DETAIL = 'Senha atual incorreta';
 
+/** Compara o `detail` ignorando caixa, espaços e ponto final. */
+export function isWrongCurrentPassword(detail: unknown): boolean {
+  if (typeof detail !== 'string') return false;
+  const normalized = detail.trim().replace(/\.$/, '').toLowerCase();
+  return normalized === WRONG_CURRENT_PASSWORD_DETAIL.toLowerCase();
+}
+
 /**
  * Auth contra o backend (`/auth/*`). Login devolve `AuthSession` (access_token
  * + dados do usuário, incluindo role). Esse token é enviado como Bearer em
@@ -100,7 +107,7 @@ export class AuthService {
     // O diálogo mostra a própria mensagem, então o aviso genérico fica desligado.
     const context = new HttpContext()
       .set(SKIP_ERROR_NOTIFICATION, true)
-      .set(IS_CREDENTIAL_ERROR, (detail) => detail === WRONG_CURRENT_PASSWORD_DETAIL);
+      .set(IS_CREDENTIAL_ERROR, isWrongCurrentPassword);
     return this.http.post<void>(`${this.baseUrl}/auth/update-password`, body, { context });
   }
 
