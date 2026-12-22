@@ -224,7 +224,7 @@
           (click)="onSubmit()"
         >
           @if (saving()) {
-            <mat-spinner diameter="20" class="save-spinner" aria-hidden="true" />
+            <mat-spinner diameter="20" class="save-spinner" role="presentation" aria-hidden="true" />
             <span>Salvando evento...</span>
           } @else {
             {{ isEdit ? 'Salvar' : 'Cadastrar evento' }}
