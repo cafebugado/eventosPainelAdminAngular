@@ -42,10 +42,12 @@ import { validateImageFile } from '../../../../shared/utils/image-validators.uti
 import { resizeImageFile } from '../../../../shared/utils/image-resize.util';
 import { generateSlug } from '../../../../shared/utils/slug.util';
 import { validateURL } from '../../../../shared/utils/url-validators.util';
+import { LoadError } from '../../../../shared/components/load-error/load-error';
 
 @Component({
   selector: 'app-event-form',
   imports: [
+    LoadError,
     ReactiveFormsModule,
     MatButtonModule,
     MatCheckboxModule,
@@ -84,6 +86,7 @@ export class EventForm implements OnInit {
   private initialEditState = '';
 
   readonly loading = signal(this.isEdit);
+  readonly loadError = signal(false);
   readonly event = signal<EventoWithTags | undefined>(undefined);
   readonly availableTags = signal<TagRead[]>([]);
   readonly selectedTagIds = signal<string[]>([]);
@@ -198,20 +201,37 @@ export class EventForm implements OnInit {
     });
   }
 
+  retryLoad(): void {
+    if (this.slugOrId) this.loadEvent(this.slugOrId);
+  }
+
   private loadEvent(slugOrId: string): void {
-    this.eventService.getEventBySlugOrId(slugOrId).subscribe((event) => {
-      this.eventId = event.id;
-      this.tagService.getEventTags(event.id).subscribe((tags) => {
-        const eventWithTags: EventoWithTags = { ...event, tags };
-        this.event.set(eventWithTags);
-        this.selectedTagIds.set(tags.map((t) => t.id));
-        this.imagePreview.set(event.imagem ?? null);
-        this.imageRemoved.set(false);
-        this.patchForm(eventWithTags);
-        this.initialEditState = this.getComparableFormState();
-        this.updateFormActionsState();
-        this.loading.set(false);
-      });
+    this.loading.set(true);
+    this.loadError.set(false);
+    const failed = () => {
+      this.loading.set(false);
+      this.loadError.set(true);
+    };
+
+    this.eventService.getEventBySlugOrId(slugOrId).subscribe({
+      error: failed,
+      next: (event) => {
+        this.eventId = event.id;
+        this.tagService.getEventTags(event.id).subscribe({
+          error: failed,
+          next: (tags) => {
+            const eventWithTags: EventoWithTags = { ...event, tags };
+            this.event.set(eventWithTags);
+            this.selectedTagIds.set(tags.map((t) => t.id));
+            this.imagePreview.set(event.imagem ?? null);
+            this.imageRemoved.set(false);
+            this.patchForm(eventWithTags);
+            this.initialEditState = this.getComparableFormState();
+            this.updateFormActionsState();
+            this.loading.set(false);
+          },
+        });
+      },
     });
   }
 

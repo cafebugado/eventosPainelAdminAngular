@@ -22,10 +22,12 @@ import {
   AlbumFormDialogResult,
 } from './album-form-dialog/album-form-dialog';
 import { PhotoCaptionEditor } from './photo-caption-editor/photo-caption-editor';
+import { LoadError } from '../../../shared/components/load-error/load-error';
 
 @Component({
   selector: 'app-gallery',
   imports: [
+    LoadError,
     FormsModule,
     MatButtonModule,
     MatCardModule,
@@ -48,17 +50,23 @@ export class Gallery implements OnInit {
 
   readonly albums = this.galleryService.albums;
   readonly loading = this.galleryService.loading;
+  readonly loadError = signal(false);
 
   readonly events = signal<EventoRead[]>([]);
   readonly communities = signal<CommunityRead[]>([]);
   readonly photoUrlDrafts = signal<Record<string, string>>({});
 
   ngOnInit(): void {
-    this.galleryService.getAlbuns().subscribe();
+    this.load();
     this.eventService.getEvents().subscribe((events) => this.events.set(events));
     this.communityService
       .getCommunities()
       .subscribe((communities) => this.communities.set(communities));
+  }
+
+  load(): void {
+    this.loadError.set(false);
+    this.galleryService.getAlbuns().subscribe({ error: () => this.loadError.set(true) });
   }
 
   albumTitle(album: GaleriaAlbumRead): string {
@@ -85,7 +93,7 @@ export class Gallery implements OnInit {
       if (!saved) return;
 
       this.notification.showNotification('Álbum criado com sucesso', 'success');
-      this.galleryService.getAlbuns().subscribe();
+      this.load();
     });
   }
 
@@ -103,7 +111,7 @@ export class Gallery implements OnInit {
       this.galleryService.deleteAlbum(album.id).subscribe({
         next: () => {
           this.notification.showNotification('Álbum excluído com sucesso', 'success');
-          this.galleryService.getAlbuns().subscribe();
+          this.load();
         },
       });
     });
@@ -124,7 +132,7 @@ export class Gallery implements OnInit {
     this.galleryService.uploadFoto(album.id, file).subscribe({
       next: () => {
         this.notification.showNotification('Foto adicionada com sucesso', 'success');
-        this.galleryService.getAlbuns().subscribe();
+        this.load();
         input.value = '';
       },
     });
@@ -146,7 +154,7 @@ export class Gallery implements OnInit {
       next: () => {
         this.notification.showNotification('Foto adicionada com sucesso', 'success');
         this.setPhotoUrlDraft(album.id, '');
-        this.galleryService.getAlbuns().subscribe();
+        this.load();
       },
     });
   }
@@ -155,7 +163,7 @@ export class Gallery implements OnInit {
     this.galleryService.updateFotoLegenda(foto.id, legenda).subscribe({
       next: () => {
         this.notification.showNotification('Legenda atualizada com sucesso', 'success');
-        this.galleryService.getAlbuns().subscribe();
+        this.load();
       },
     });
   }
@@ -174,7 +182,7 @@ export class Gallery implements OnInit {
       this.galleryService.deleteFoto(foto.id).subscribe({
         next: () => {
           this.notification.showNotification('Foto excluída com sucesso', 'success');
-          this.galleryService.getAlbuns().subscribe();
+          this.load();
         },
       });
     });

@@ -6,6 +6,8 @@
   <div class="loading-container">
     <mat-spinner diameter="32" />
   </div>
+} @else if (metricsError()) {
+  <app-load-error message="Não foi possível carregar as métricas" (retry)="loadMetrics()" />
 } @else if (metrics(); as data) {
   <div class="stats-grid">
     <mat-card appearance="outlined" class="stat-card">

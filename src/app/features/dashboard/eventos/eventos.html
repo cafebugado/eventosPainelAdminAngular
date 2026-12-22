@@ -51,6 +51,8 @@
       </mat-card>
     }
   </div>
+} @else if (loadError()) {
+  <app-load-error message="Não foi possível carregar os eventos" (retry)="retryLoad()" />
 } @else if (showParticipantFirstEventEmptyState()) {
   <section class="first-event-empty-state">
     <h2>Nenhum evento cadastrado ainda</h2>

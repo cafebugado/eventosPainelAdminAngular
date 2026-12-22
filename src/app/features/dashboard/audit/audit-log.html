@@ -48,6 +48,8 @@
   <div class="loading-container">
     <mat-spinner diameter="40" />
   </div>
+} @else if (loadError()) {
+  <app-load-error message="Não foi possível carregar a auditoria" (retry)="loadLogs()" />
 } @else {
   <table mat-table [dataSource]="logs()" class="audit-table">
     <ng-container matColumnDef="created_at">

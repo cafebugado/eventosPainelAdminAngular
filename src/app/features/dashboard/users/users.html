@@ -6,6 +6,8 @@
   <div class="loading-container">
     <mat-spinner diameter="40" />
   </div>
+} @else if (loadError()) {
+  <app-load-error message="Não foi possível carregar os usuários" (retry)="loadUsers()" />
 } @else {
   <table mat-table [dataSource]="users()" class="users-table">
     <ng-container matColumnDef="nome">

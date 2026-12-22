@@ -10,6 +10,8 @@
   <div class="loading-container">
     <mat-spinner diameter="40" />
   </div>
+} @else if (loadError()) {
+  <app-load-error message="Não foi possível carregar a galeria" (retry)="load()" />
 } @else {
   <div class="albums-list">
     @for (album of albums(); track album.id) {

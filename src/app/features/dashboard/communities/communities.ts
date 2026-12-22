@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -13,10 +13,11 @@ import {
   CommunityFormDialogData,
   CommunityFormDialogResult,
 } from './community-form-dialog/community-form-dialog';
+import { LoadError } from '../../../shared/components/load-error/load-error';
 
 @Component({
   selector: 'app-communities',
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [LoadError, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './communities.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './communities.scss',
@@ -28,9 +29,15 @@ export class Communities implements OnInit {
 
   readonly communities = this.communityService.communities;
   readonly loading = this.communityService.loading;
+  readonly loadError = signal(false);
 
   ngOnInit(): void {
-    this.communityService.getCommunities().subscribe();
+    this.load();
+  }
+
+  load(): void {
+    this.loadError.set(false);
+    this.communityService.getCommunities().subscribe({ error: () => this.loadError.set(true) });
   }
 
   openCreateDialog(): void {
@@ -55,7 +62,7 @@ export class Communities implements OnInit {
         data.community ? 'Comunidade atualizada com sucesso' : 'Comunidade criada com sucesso',
         'success',
       );
-      this.communityService.getCommunities().subscribe();
+      this.load();
     });
   }
 
@@ -73,7 +80,7 @@ export class Communities implements OnInit {
       this.communityService.deleteCommunity(community.id).subscribe({
         next: () => {
           this.notification.showNotification('Comunidade excluída com sucesso', 'success');
-          this.communityService.getCommunities().subscribe();
+          this.load();
         },
       });
     });
