@@ -1,6 +1,7 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { NotificationService } from '../shared/services/notification.service';
@@ -121,6 +122,26 @@ describe('sessão e login', () => {
   });
 
   describe('login', () => {
+    it('credencial errada com uma sessão ainda guardada não mostra "Sessão expirada"', () => {
+      setup(sessionFor('a'));
+
+      auth.signIn('a@exemplo.test', 'errada').subscribe({ error: () => undefined });
+      httpMock
+        .expectOne(`${API}/auth/login`)
+        .flush({ detail: 'Credenciais invalidas' }, { status: 401, statusText: 'Unauthorized' });
+
+      expect(expiredShown()).toBe(false);
+    });
+
+    it('aceita uma sessão guardada sem usuário', () => {
+      setup({ access_token: 'antigo' } as AuthSession);
+
+      auth.signIn('b@exemplo.test', 'senha-certa').subscribe();
+      httpMock.expectOne(`${API}/auth/login`).flush(sessionFor('b'));
+
+      expect(auth.currentUser()?.id).toBe('b');
+    });
+
     it.each(['Credenciais invalidas', 'Invalid login credentials'])(
       'credenciais erradas (%s) não mostram "Sessão expirada" nem redirecionam',
       (detail) => {
@@ -136,6 +157,30 @@ describe('sessão e login', () => {
   });
 
   describe('sessão expirada', () => {
+    it('fecha os diálogos abertos', () => {
+      setup(sessionFor('a'));
+      const closeAll = vi.spyOn(TestBed.inject(MatDialog), 'closeAll');
+
+      http.get(`${API}/tags`).subscribe({ error: () => undefined });
+      httpMock.expectOne(`${API}/tags`).flush({ detail: 'Not authenticated' }, { status: 401, statusText: 'Unauthorized' });
+
+      expect(closeAll).toHaveBeenCalled();
+    });
+
+    it('401 atrasado com o token da sessão anterior não desloga quem entrou depois', () => {
+      setup(sessionFor('a'));
+      http.get(`${API}/tags`).subscribe({ error: () => undefined });
+      const late = httpMock.expectOne(`${API}/tags`);
+
+      auth.signOut().subscribe();
+      auth.signIn('b@exemplo.test', 'senha-certa').subscribe();
+      httpMock.expectOne(`${API}/auth/login`).flush(sessionFor('b'));
+      late.flush({ detail: 'Not authenticated' }, { status: 401, statusText: 'Unauthorized' });
+
+      expect(auth.currentUser()?.id).toBe('b');
+      expect(expiredShown()).toBe(false);
+    });
+
     it('ao salvar um evento, desloga mesmo com SKIP_ERROR_NOTIFICATION', () => {
       setup(sessionFor('a'));
       const eventService = TestBed.inject(EventService);

@@ -48,7 +48,10 @@ export class AuthService {
   signIn(email: string, password: string): Observable<AuthSession> {
     const body: LoginRequest = { email, password };
     // A tela de login mostra o erro no formulário; o aviso genérico duplicaria.
-    const context = new HttpContext().set(SKIP_ERROR_NOTIFICATION, true);
+    // Um 401 aqui é sempre credencial errada, nunca sessão expirada.
+    const context = new HttpContext()
+      .set(SKIP_ERROR_NOTIFICATION, true)
+      .set(IS_CREDENTIAL_ERROR, () => true);
     return this.http.post<AuthSession>(`${this.baseUrl}/auth/login`, body, { context }).pipe(
       tap((session) => this.setSession(session)),
     );
@@ -113,7 +116,7 @@ export class AuthService {
 
   private setSession(session: AuthSession): void {
     // Outra pessoa entrando na mesma aba não pode ver os dados da anterior.
-    if (this.sessionSignal()?.user.id !== session.user.id) this.sessionData.clear();
+    if (this.sessionSignal()?.user?.id !== session.user.id) this.sessionData.clear();
     this.sessionSignal.set(session);
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   }
