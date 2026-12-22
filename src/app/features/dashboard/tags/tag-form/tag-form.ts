@@ -9,13 +9,16 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Observable, finalize } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { PendingChanges, warnBeforeUnload } from '../../../../core/guards/unsaved-changes.guard';
 import { TagService } from '../../../../core/services/tag.service';
+import { confirmDiscard } from '../../../../shared/components/confirm-dialog/confirm-discard';
 import { NotificationService } from '../../../../shared/services/notification.service';
 
 const DEFAULT_COLOR = '#2563eb';
@@ -33,14 +36,16 @@ const DEFAULT_COLOR = '#2563eb';
   templateUrl: './tag-form.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './tag-form.scss',
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
-export class TagForm implements OnInit {
+export class TagForm implements OnInit, PendingChanges {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly tagService = inject(TagService);
   private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(MatDialog);
 
   private readonly tagId = this.route.snapshot.paramMap.get('id');
 
@@ -53,6 +58,11 @@ export class TagForm implements OnInit {
     nome: ['', Validators.required],
     cor: [DEFAULT_COLOR, Validators.required],
   });
+
+  /** Valores como a tela abriu: só há o que perder se algo mudou. */
+  private initialValue = this.snapshot();
+  /** Salva: sair da tela não pede mais confirmação. */
+  private leaving = false;
 
   ngOnInit(): void {
     if (!this.tagId) return;
@@ -74,6 +84,7 @@ export class TagForm implements OnInit {
             nome: tag.nome,
             cor: tag.cor,
           });
+          this.initialValue = this.snapshot();
         },
       });
   }
@@ -99,6 +110,7 @@ export class TagForm implements OnInit {
           this.isEdit ? 'Tag atualizada com sucesso' : 'Tag criada com sucesso',
           'success',
         );
+        this.leaving = true;
         this.navigateToList();
       },
     });
@@ -108,6 +120,24 @@ export class TagForm implements OnInit {
     this.navigateToList();
   }
 
+  hasUnsavedChanges(): boolean {
+    return !this.leaving && this.snapshot() !== this.initialValue;
+  }
+
+  unsavedChangesMessage(): string {
+    return this.isEdit
+      ? 'As alterações nesta tag ainda não foram salvas e serão perdidas.'
+      : 'A nova tag ainda não foi salva. O que você preencheu será perdido.';
+  }
+
+  confirmLeave(): Observable<boolean> {
+    return confirmDiscard(this.dialog, this.unsavedChangesMessage());
+  }
+
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
+  }
+
   goBack(): void {
     if (window.history.length > 1) {
       this.location.back();
@@ -115,6 +145,10 @@ export class TagForm implements OnInit {
     }
 
     this.navigateToList();
+  }
+
+  private snapshot(): string {
+    return JSON.stringify(this.form.getRawValue());
   }
 
   private navigateToList(): void {

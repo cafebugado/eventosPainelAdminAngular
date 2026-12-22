@@ -45,7 +45,9 @@ import { TagRead } from '../../../../core/models/tag.model';
 import { EventService } from '../../../../core/services/event.service';
 import { RoleService } from '../../../../core/services/role.service';
 import { TagService } from '../../../../core/services/tag.service';
+import { PendingChanges, warnBeforeUnload } from '../../../../core/guards/unsaved-changes.guard';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { confirmDiscard } from '../../../../shared/components/confirm-dialog/confirm-discard';
 import { LocationSelector } from '../../../../shared/components/location-selector/location-selector';
 import { RichTextEditor } from '../../../../shared/components/rich-text-editor/rich-text-editor';
 import { NotificationService } from '../../../../shared/services/notification.service';
@@ -94,8 +96,9 @@ const SAVE_STEP_LABELS: Record<SaveStep, string> = {
   templateUrl: './event-form.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './event-form.scss',
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
-export class EventForm implements OnInit {
+export class EventForm implements OnInit, PendingChanges {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -138,6 +141,10 @@ export class EventForm implements OnInit {
    * A próxima tentativa completa este mesmo evento em vez de criar outro.
    */
   private createdEvent?: EventoRead;
+  /** O que faltou no último salvamento parcial (tags ou imagem), para o aviso ao sair. */
+  private partialSaveMissing: string | null = null;
+  /** Salvo ou excluído: sair da tela não pede mais confirmação. */
+  private leaving = false;
   private createdFieldsKey = '';
 
   readonly periodos = ['Matinal', 'Diurno', 'Vespertino', 'Noturno'] as const;
@@ -513,6 +520,32 @@ export class EventForm implements OnInit {
     this.router.navigate(['/admin/dashboard/eventos']);
   }
 
+  hasUnsavedChanges(): boolean {
+    if (this.leaving) return false;
+    if (this.createdEvent || this.imageProcessing()) return true;
+    return this.isEdit ? this.hasEditChanges() : this.hasCreateInformation();
+  }
+
+  unsavedChangesMessage(): string {
+    if (this.partialSaveMissing) {
+      const what = this.isEdit
+        ? 'As alterações do evento já foram salvas'
+        : 'O evento já foi criado';
+      return `${what}, mas não foi possível ${this.partialSaveMissing}. Se sair agora, ele fica assim.`;
+    }
+    return this.isEdit
+      ? 'As alterações neste evento ainda não foram salvas e serão perdidas.'
+      : 'O novo evento ainda não foi salvo. O que você preencheu será perdido.';
+  }
+
+  confirmLeave(): Observable<boolean> {
+    return confirmDiscard(this.dialog, this.unsavedChangesMessage());
+  }
+
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
+  }
+
   goBack(): void {
     if (window.history.length > 1) {
       this.location.back();
@@ -541,6 +574,7 @@ export class EventForm implements OnInit {
         next: () => {
           this.eventService.removeLocal(eventId);
           this.notification.showNotification('Evento excluído com sucesso', 'success');
+          this.leaving = true;
           this.router.navigate(['/admin/dashboard/eventos']);
         },
         error: () => {
@@ -675,6 +709,7 @@ export class EventForm implements OnInit {
                 : 'Evento criado com sucesso',
             'success',
           );
+          this.leaving = true;
           this.router.navigate(['/admin/dashboard/eventos']);
         },
         error: (error) => {
@@ -719,6 +754,7 @@ export class EventForm implements OnInit {
     }
 
     const missing = failures.map((f) => SAVE_STEP_LABELS[f.step]).join(' e ');
+    this.partialSaveMissing = missing;
     const detail = failures
       .map((f) => (f.error as { error?: { detail?: unknown } })?.error?.detail)
       .find((d) => d !== undefined);

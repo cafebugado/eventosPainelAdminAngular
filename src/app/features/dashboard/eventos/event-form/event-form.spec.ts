@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { SKIP_ERROR_NOTIFICATION } from '../../../../core/http/error-notification.context';
@@ -258,6 +259,62 @@ describe('EventForm (salvar)', () => {
     for (const req of requests) {
       expect(req.request.context.get(SKIP_ERROR_NOTIFICATION)).toBe(true);
     }
+  });
+
+  describe('alterações não salvas', () => {
+    it('novo evento: só pergunta depois de preencher algo, e não depois de salvar', () => {
+      const { component } = setup();
+      expect(component.hasUnsavedChanges()).toBe(false);
+
+      fillNewEvent(component);
+      expect(component.hasUnsavedChanges()).toBe(true);
+      expect(component.unsavedChangesMessage()).toMatch(/novo evento ainda não foi salvo/);
+
+      component.onSubmit();
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalled();
+      expect(component.hasUnsavedChanges()).toBe(false);
+    });
+
+    it('criação parcial: o aviso diz que o evento já existe', () => {
+      const { component, spies } = setup();
+      fillNewEvent(component);
+      spies.create.mockReturnValue(of({ ...EVENT, imagem: null }));
+      spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
+
+      component.onSubmit();
+
+      expect(component.hasUnsavedChanges()).toBe(true);
+      expect(component.unsavedChangesMessage()).toMatch(
+        /O evento já foi criado, mas não foi possível salvar as tags/,
+      );
+    });
+
+    it('edição: nada muda ao abrir; muda ao editar; não pergunta depois de excluir', () => {
+      localStorage.setItem(
+        'eventos_admin_session',
+        JSON.stringify({
+          access_token: 't',
+          user: { id: 'u-1', email: 'a@exemplo.test', role: 'admin' },
+        }),
+      );
+      onTestFinished(() => localStorage.removeItem('eventos_admin_session'));
+      const { component, spies } = setup('meetup-angular');
+      expect(component.hasUnsavedChanges()).toBe(false);
+
+      component.form.controls.horario.setValue('20:00');
+      expect(component.hasUnsavedChanges()).toBe(true);
+      expect(component.unsavedChangesMessage()).toMatch(
+        /alterações neste evento ainda não foram salvas/,
+      );
+
+      const dialog = TestBed.inject(MatDialog);
+      vi.spyOn(dialog, 'open').mockReturnValue({ afterClosed: () => of(true) } as never);
+      vi.spyOn(TestBed.inject(EventService), 'deleteEvent').mockReturnValue(of(undefined) as never);
+      component.onDelete();
+
+      expect(spies.navigate).toHaveBeenCalled();
+      expect(component.hasUnsavedChanges()).toBe(false);
+    });
   });
 
   describe('data passada', () => {
