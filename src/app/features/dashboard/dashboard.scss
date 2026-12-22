@@ -7,6 +7,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -15,13 +16,23 @@
 }
 
 .dashboard-content {
-  padding: 24px;
-  max-width: 1400px;
+  max-width: 1440px;
   margin: 0 auto;
+  padding: 32px;
 }
 
 .mobile-toolbar {
   display: none;
+  height: 56px;
+  padding: 0 8px;
+  gap: 4px;
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.mobile-brand {
+  font: var(--mat-sys-title-medium);
+  font-weight: 600;
 }
 
 .desktop-only {
@@ -30,7 +41,7 @@
 
 @media (max-width: 768px) {
   .desktop-only {
-    display: none !important;
+    display: none;
   }
 
   .mobile-toolbar {
@@ -38,7 +49,7 @@
   }
 
   .dashboard-content {
-    padding: 12px;
+    padding: 16px;
   }
 }
 

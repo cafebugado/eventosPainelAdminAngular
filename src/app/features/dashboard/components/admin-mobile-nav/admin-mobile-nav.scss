@@ -1,8 +1,23 @@
+@use '@angular/material' as mat;
+
 .mobile-nav {
   display: flex;
   flex-direction: column;
   height: 100%;
   width: 280px;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.mobile-nav-header {
+  padding: 0 8px 0 20px;
+  background: transparent;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-title-medium);
+  font-weight: 600;
+
+  button {
+    color: var(--mat-sys-on-surface-variant);
+  }
 }
 
 .spacer {
@@ -14,22 +29,46 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   padding: 8px;
 }
 
+// Alvos de toque de 44px; mesmo desenho do menu lateral.
 .nav-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
-  border-radius: 8px;
-  color: var(--mat-sys-on-surface);
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--app-radius-control);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
   text-decoration: none;
+  transition: background-color var(--app-duration-fast) var(--app-ease);
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
 
   &.active {
-    background: var(--mat-sys-secondary-container);
-    color: var(--mat-sys-on-secondary-container);
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface);
+    font-weight: 500;
+
+    mat-icon {
+      color: var(--app-accent-ink);
+    }
   }
 }
 
@@ -37,11 +76,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px;
+  padding: 8px 8px 8px 20px;
   border-top: 1px solid var(--mat-sys-outline-variant);
 }
 
 .role-label {
   font: var(--mat-sys-body-medium);
   color: var(--mat-sys-on-surface-variant);
+}
+
+// Sair é neutro: não apaga nada.
+.logout-button {
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--mat-sys-on-surface-variant),
+      text-state-layer-color: var(--mat-sys-on-surface),
+    )
+  );
 }

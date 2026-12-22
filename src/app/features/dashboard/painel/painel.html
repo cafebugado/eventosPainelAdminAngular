@@ -1,181 +1,145 @@
-<div class="page-header">
-  <div>
-    <h1>Painel</h1>
-    <p class="greeting">{{ greeting() }}</p>
-  </div>
-</div>
+<header class="page-header">
+  <h1>Painel</h1>
+  <p class="page-context">{{ today }}</p>
+</header>
 
-<div class="stats-grid">
-  <mat-card class="stat-card" (click)="goToEventos()">
-    <mat-card-content>
-      <mat-icon>calendar_month</mat-icon>
-      @if (summaryLoading()) {
-        <mat-spinner diameter="24" />
-      } @else {
-        <span class="stat-value">{{ eventCounts()?.total ?? 0 }}</span>
-      }
-      <span class="stat-label">Eventos</span>
-    </mat-card-content>
-  </mat-card>
+<div class="totals">
+  <a class="stat stat--lead" routerLink="/admin/dashboard/eventos">
+    <span class="stat-label">Eventos</span>
+    @if (summaryLoading()) {
+      <mat-spinner diameter="24" />
+    } @else {
+      <span class="stat-value">{{ eventCounts()?.total ?? 0 }}</span>
+    }
+  </a>
 
   @if (roleService.permissions().canManageComunidades) {
-    <mat-card class="stat-card" (click)="goToComunidades()">
-      <mat-card-content>
-        <mat-icon>groups</mat-icon>
-        @if (summaryLoading()) {
-          <mat-spinner diameter="24" />
-        } @else {
-          <span class="stat-value">{{ communitiesCount() ?? 0 }}</span>
-        }
-        <span class="stat-label">Comunidades</span>
-      </mat-card-content>
-    </mat-card>
+    <a class="stat" routerLink="/admin/dashboard/comunidades">
+      <span class="stat-label">Comunidades</span>
+      @if (summaryLoading()) {
+        <mat-spinner diameter="20" />
+      } @else {
+        <span class="stat-value">{{ communitiesCount() ?? 0 }}</span>
+      }
+    </a>
   }
 
   @if (roleService.permissions().canManageContributors) {
-    <mat-card class="stat-card" (click)="goToContribuintes()">
-      <mat-card-content>
-        <mat-icon>group</mat-icon>
-        @if (summaryLoading()) {
-          <mat-spinner diameter="24" />
-        } @else {
-          <span class="stat-value">{{ contributorsCount() ?? 0 }}</span>
-        }
-        <span class="stat-label">Contribuintes</span>
-      </mat-card-content>
-    </mat-card>
+    <a class="stat" routerLink="/admin/dashboard/contribuintes">
+      <span class="stat-label">Contribuintes</span>
+      @if (summaryLoading()) {
+        <mat-spinner diameter="20" />
+      } @else {
+        <span class="stat-value">{{ contributorsCount() ?? 0 }}</span>
+      }
+    </a>
   }
 
   @if (roleService.permissions().canManageGaleria) {
-    <mat-card class="stat-card" (click)="goToGaleria()">
-      <mat-card-content>
-        <mat-icon>photo_library</mat-icon>
-        @if (summaryLoading()) {
-          <mat-spinner diameter="24" />
-        } @else {
-          <span class="stat-value">{{ photosCount() ?? 0 }}</span>
-        }
-        <span class="stat-label">Fotos</span>
-      </mat-card-content>
-    </mat-card>
+    <a class="stat" routerLink="/admin/dashboard/galeria">
+      <span class="stat-label">Fotos</span>
+      @if (summaryLoading()) {
+        <mat-spinner diameter="20" />
+      } @else {
+        <span class="stat-value">{{ photosCount() ?? 0 }}</span>
+      }
+    </a>
   }
 
   @if (roleService.permissions().canManageUsers) {
-    <mat-card class="stat-card" (click)="goToUsuarios()">
-      <mat-card-content>
-        <mat-icon>manage_accounts</mat-icon>
-        @if (summaryLoading()) {
-          <mat-spinner diameter="24" />
-        } @else {
-          <span class="stat-value">{{ usersCount() ?? 0 }}</span>
-        }
-        <span class="stat-label">Usuários</span>
-      </mat-card-content>
-    </mat-card>
+    <a class="stat" routerLink="/admin/dashboard/usuarios">
+      <span class="stat-label">Usuários</span>
+      @if (summaryLoading()) {
+        <mat-spinner diameter="20" />
+      } @else {
+        <span class="stat-value">{{ usersCount() ?? 0 }}</span>
+      }
+    </a>
   }
 </div>
 
-<div class="stats-grid">
-  <mat-card class="stat-card" (click)="goToEventos()">
-    <mat-card-content>
-      <mat-icon>person</mat-icon>
-      @if (summaryLoading()) {
-        <mat-spinner diameter="24" />
-      } @else {
-        <span class="stat-value">{{ eventCounts()?.meus_eventos ?? 0 }}</span>
-      }
-      <span class="stat-label">Cadastrados por mim</span>
-    </mat-card-content>
-  </mat-card>
+<nav class="periods" aria-label="Contagem de eventos">
+  <a class="period" routerLink="/admin/dashboard/eventos">
+    <span class="stat-label">Cadastrados por mim</span>
+    @if (summaryLoading()) {
+      <mat-spinner diameter="20" />
+    } @else {
+      <span class="period-value">{{ eventCounts()?.meus_eventos ?? 0 }}</span>
+    }
+  </a>
 
-  <mat-card class="stat-card" (click)="goToTodayEvents()">
-    <mat-card-content>
-      <mat-icon>today</mat-icon>
-      @if (summaryLoading()) {
-        <mat-spinner diameter="24" />
-      } @else {
-        <span class="stat-value">{{ eventCounts()?.hoje ?? 0 }}</span>
-      }
-      <span class="stat-label">Hoje</span>
-    </mat-card-content>
-  </mat-card>
+  <a class="period" routerLink="/admin/dashboard/eventos" [queryParams]="todayParams">
+    <span class="stat-label">Hoje</span>
+    @if (summaryLoading()) {
+      <mat-spinner diameter="20" />
+    } @else {
+      <span class="period-value">{{ eventCounts()?.hoje ?? 0 }}</span>
+    }
+  </a>
 
-  <mat-card class="stat-card" (click)="goToWeekEvents()">
-    <mat-card-content>
-      <mat-icon>date_range</mat-icon>
-      @if (summaryLoading()) {
-        <mat-spinner diameter="24" />
-      } @else {
-        <span class="stat-value">{{ eventCounts()?.semana ?? 0 }}</span>
-      }
-      <span class="stat-label">Esta semana</span>
-    </mat-card-content>
-  </mat-card>
+  <a class="period" routerLink="/admin/dashboard/eventos" [queryParams]="weekParams">
+    <span class="stat-label">Esta semana</span>
+    @if (summaryLoading()) {
+      <mat-spinner diameter="20" />
+    } @else {
+      <span class="period-value">{{ eventCounts()?.semana ?? 0 }}</span>
+    }
+  </a>
 
-  <mat-card class="stat-card" (click)="goToMonthEvents()">
-    <mat-card-content>
-      <mat-icon>calendar_view_month</mat-icon>
-      @if (summaryLoading()) {
-        <mat-spinner diameter="24" />
-      } @else {
-        <span class="stat-value">{{ eventCounts()?.mes ?? 0 }}</span>
-      }
-      <span class="stat-label">Este mês</span>
-    </mat-card-content>
-  </mat-card>
+  <a class="period" routerLink="/admin/dashboard/eventos" [queryParams]="monthParams">
+    <span class="stat-label">Este mês</span>
+    @if (summaryLoading()) {
+      <mat-spinner diameter="20" />
+    } @else {
+      <span class="period-value">{{ eventCounts()?.mes ?? 0 }}</span>
+    }
+  </a>
 
-  <mat-card class="stat-card" (click)="goToEventos()">
-    <mat-card-content>
-      <mat-icon>event_note</mat-icon>
-      @if (summaryLoading()) {
-        <mat-spinner diameter="24" />
-      } @else {
-        <span class="stat-value">{{ eventCounts()?.ano ?? 0 }}</span>
-      }
-      <span class="stat-label">Este ano</span>
-    </mat-card-content>
-  </mat-card>
-</div>
+  <a class="period" routerLink="/admin/dashboard/eventos">
+    <span class="stat-label">Este ano</span>
+    @if (summaryLoading()) {
+      <mat-spinner diameter="20" />
+    } @else {
+      <span class="period-value">{{ eventCounts()?.ano ?? 0 }}</span>
+    }
+  </a>
+</nav>
 
 @if (eventCounts(); as counts) {
-  <mat-card class="breakdown-card">
-    <mat-card-header>
-      <mat-card-title>Eventos por período</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <div class="breakdown-row">
-        <span class="breakdown-label">Diurno</span>
-        <div class="breakdown-bar">
-          <div
-            class="breakdown-bar-fill breakdown-bar-fill--diurno"
-            [style.width.%]="counts.total ? (counts.diurno / counts.total) * 100 : 0"
-          ></div>
-        </div>
-        <span class="breakdown-value">{{ counts.diurno }}</span>
+  <mat-card appearance="outlined" class="panel breakdown-card">
+    <h2 class="panel-title">Eventos por período</h2>
+    <div class="breakdown-row">
+      <span class="breakdown-label">Diurno</span>
+      <div class="breakdown-bar">
+        <div
+          class="breakdown-bar-fill breakdown-bar-fill--diurno"
+          [style.width.%]="counts.total ? (counts.diurno / counts.total) * 100 : 0"
+        ></div>
       </div>
-      <div class="breakdown-row">
-        <span class="breakdown-label">Noturno</span>
-        <div class="breakdown-bar">
-          <div
-            class="breakdown-bar-fill breakdown-bar-fill--noturno"
-            [style.width.%]="counts.total ? (counts.noturno / counts.total) * 100 : 0"
-          ></div>
-        </div>
-        <span class="breakdown-value">{{ counts.noturno }}</span>
+      <span class="breakdown-value">{{ counts.diurno }}</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">Noturno</span>
+      <div class="breakdown-bar">
+        <div
+          class="breakdown-bar-fill breakdown-bar-fill--noturno"
+          [style.width.%]="counts.total ? (counts.noturno / counts.total) * 100 : 0"
+        ></div>
       </div>
-    </mat-card-content>
+      <span class="breakdown-value">{{ counts.noturno }}</span>
+    </div>
   </mat-card>
 }
 
 <div class="columns">
-  <mat-card class="list-card">
-    <mat-card-header>
-      <mat-card-title>Próximos eventos</mat-card-title>
+  <mat-card appearance="outlined" class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Próximos eventos</h2>
       @if (upcomingEvents().length > 0) {
         <button
           mat-icon-button
           type="button"
-          class="copy-button"
+          class="icon-action"
           aria-label="Copiar eventos da semana"
           matTooltip="Copiar eventos da semana"
           (click)="copyUpcomingEvents()"
@@ -183,88 +147,104 @@
           <mat-icon>content_copy</mat-icon>
         </button>
       }
-    </mat-card-header>
-    <mat-card-content>
-      @if (summaryLoading()) {
-        <div class="loading-container">
-          <mat-spinner diameter="32" />
-        </div>
-      } @else {
+    </div>
+    @if (summaryLoading()) {
+      <div class="loading-container">
+        <mat-spinner diameter="32" />
+      </div>
+    } @else {
+      <ul class="event-list">
         @for (event of upcomingEvents(); track event.id) {
-          <div class="list-item">
+          <li class="event-row">
+            @if (dateStamp(event.data_evento); as stamp) {
+              <span class="date-stamp" aria-hidden="true">
+                <span class="date-stamp-day">{{ stamp.day }}</span>
+                <span class="date-stamp-month">{{ stamp.month }}</span>
+              </span>
+            }
             <div class="item-main">
               <span class="item-title">{{ event.nome }}</span>
-              <span class="item-meta">{{ event.dia_semana }}, {{ event.data_evento }} · {{ event.horario }}</span>
+              <span class="item-meta">
+                <span class="visually-hidden">{{ event.data_evento }}, </span>{{ event.dia_semana }} · {{ event.horario }}
+              </span>
             </div>
             <button
               mat-icon-button
               type="button"
-              class="copy-button"
+              class="icon-action"
               [attr.aria-label]="'Copiar detalhes do evento ' + event.nome"
               matTooltip="Copiar detalhes do evento"
               (click)="copyEventDetails(event)"
             >
               <mat-icon>content_copy</mat-icon>
             </button>
-          </div>
+          </li>
         } @empty {
-          <p class="empty-message">Nenhum evento próximo.</p>
+          <li class="empty-message">Nenhum evento próximo</li>
         }
-      }
-    </mat-card-content>
+      </ul>
+    }
   </mat-card>
 
   @if (roleService.permissions().canReviewEvents) {
-    <mat-card class="list-card">
-      <mat-card-header>
-        <mat-card-title>Pendentes de revisão</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        @if (summaryLoading()) {
-          <div class="loading-container">
-            <mat-spinner diameter="32" />
-          </div>
-        } @else {
+    <mat-card appearance="outlined" class="panel" [class.panel--attention]="pendingReviewEvents().length > 0">
+      <div class="panel-header">
+        <h2 class="panel-title">Pendentes de revisão</h2>
+      </div>
+      @if (summaryLoading()) {
+        <div class="loading-container">
+          <mat-spinner diameter="32" />
+        </div>
+      } @else {
+        <ul class="event-list">
           @for (event of pendingReviewEvents(); track event.id) {
-            <button type="button" class="list-item list-item--button" (click)="goToRevisar(event)">
-              <div class="item-main">
-                <span class="item-title">{{ event.nome }}</span>
-                <span class="item-meta">{{ event.dia_semana }}, {{ event.data_evento }}</span>
-              </div>
-              <mat-icon>chevron_right</mat-icon>
-            </button>
+            <li>
+              <a class="event-row event-row--link" [routerLink]="['/admin/dashboard/eventos', event.slug ?? event.id, 'revisar']">
+                @if (dateStamp(event.data_evento); as stamp) {
+                  <span class="date-stamp date-stamp--pending" aria-hidden="true">
+                    <span class="date-stamp-day">{{ stamp.day }}</span>
+                    <span class="date-stamp-month">{{ stamp.month }}</span>
+                  </span>
+                }
+                <div class="item-main">
+                  <span class="item-title">{{ event.nome }}</span>
+                  <span class="item-meta">
+                    <span class="visually-hidden">{{ event.data_evento }}, </span>{{ event.dia_semana }} · {{ event.horario }}
+                  </span>
+                </div>
+                <mat-icon class="row-chevron" aria-hidden="true">chevron_right</mat-icon>
+              </a>
+            </li>
           } @empty {
-            <p class="empty-message">Nenhum evento pendente de revisão.</p>
+            <li class="empty-message">Nenhum evento pendente de revisão</li>
           }
-        }
-      </mat-card-content>
+        </ul>
+      }
     </mat-card>
   }
 
   @if (roleService.permissions().canManageUsers) {
-    <mat-card class="list-card">
-      <mat-card-header>
-        <mat-card-title>Atividade recente</mat-card-title>
-        <button mat-button class="see-all-button" (click)="goToAuditoria()">Ver tudo</button>
-      </mat-card-header>
-      <mat-card-content>
-        @if (summaryLoading()) {
-          <div class="loading-container">
-            <mat-spinner diameter="32" />
-          </div>
-        } @else {
+    <mat-card appearance="outlined" class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Atividade recente</h2>
+        <a mat-button routerLink="/admin/dashboard/auditoria">Ver tudo</a>
+      </div>
+      @if (summaryLoading()) {
+        <div class="loading-container">
+          <mat-spinner diameter="32" />
+        </div>
+      } @else {
+        <ul class="activity-list">
           @for (log of recentActivity(); track log.id) {
-            <div class="list-item">
-              <div class="item-main">
-                <span class="item-title">{{ activityLabel()(log) }}</span>
-                <span class="item-meta">{{ log.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
-              </div>
-            </div>
+            <li class="activity-row">
+              <span class="item-title">{{ activityLabel()(log) }}</span>
+              <span class="item-meta">{{ log.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+            </li>
           } @empty {
-            <p class="empty-message">Nenhuma atividade recente.</p>
+            <li class="empty-message">Nenhuma atividade recente</li>
           }
-        }
-      </mat-card-content>
+        </ul>
+      }
     </mat-card>
   }
 </div>
