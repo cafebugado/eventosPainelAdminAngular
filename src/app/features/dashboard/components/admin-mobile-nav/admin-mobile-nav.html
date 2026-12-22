@@ -2,10 +2,14 @@
   <mat-toolbar class="mobile-nav-header">
     <span>Café Bugado</span>
     <span class="spacer"></span>
-    <button mat-icon-button (click)="toggleTheme()">
+    <button
+      mat-icon-button
+      (click)="toggleTheme()"
+      [attr.aria-label]="themeService.theme() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'"
+    >
       <mat-icon>{{ themeService.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
     </button>
-    <button mat-icon-button (click)="close()">
+    <button mat-icon-button (click)="close()" aria-label="Fechar menu">
       <mat-icon>close</mat-icon>
     </button>
   </mat-toolbar>
@@ -18,20 +22,20 @@
         class="nav-item"
         (click)="close()"
       >
-        <mat-icon>{{ item.icon }}</mat-icon>
+        <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
         <span>{{ item.label }}</span>
       </a>
     }
 
     <a [href]="siteUrl" target="_blank" rel="noopener" class="nav-item" (click)="close()">
-      <mat-icon>open_in_new</mat-icon>
-      <span>Ver Site</span>
+      <mat-icon aria-hidden="true">open_in_new</mat-icon>
+      <span>Ver site</span>
     </a>
   </nav>
 
   <div class="mobile-nav-footer">
     <span class="role-label">{{ roleService.role() | roleLabel }}</span>
-    <button mat-button color="warn" (click)="handleLogout()">
+    <button mat-button class="logout-button" (click)="handleLogout()">
       <mat-icon>logout</mat-icon>
       Sair
     </button>

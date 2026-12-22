@@ -3,7 +3,7 @@
   @if (roleService.permissions().canCreateEvents && !showParticipantFirstEventEmptyState()) {
     <button mat-flat-button class="primary-action-button" (click)="goToCreate()">
       <mat-icon>add</mat-icon>
-      Novo Evento
+      Novo evento
     </button>
   }
 </div>
@@ -18,7 +18,7 @@
         (ngModelChange)="onSearchChange($event)"
         placeholder="Nome, descrição ou data"
       />
-      <mat-icon matSuffix>search</mat-icon>
+      <mat-icon matSuffix aria-hidden="true">search</mat-icon>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="status-field">
@@ -35,7 +35,7 @@
 @if (loading()) {
   <div class="events-grid">
     @for (row of skeletonRows; track row) {
-      <mat-card class="event-card event-card--skeleton">
+      <mat-card appearance="outlined" class="event-card event-card--skeleton" aria-hidden="true">
         <div class="skeleton-media"></div>
         <mat-card-content>
           <div class="skeleton-line skeleton-line--title"></div>
@@ -53,26 +53,26 @@
   </div>
 } @else if (showParticipantFirstEventEmptyState()) {
   <section class="first-event-empty-state">
+    <h2>Nenhum evento cadastrado ainda</h2>
+    <p>
+      Depois de cadastrar o primeiro evento, ele aparece aqui para você acompanhar, editar e
+      compartilhar.
+    </p>
     <button mat-flat-button class="primary-action-button" (click)="goToCreate()">
       <mat-icon>add</mat-icon>
       Cadastrar primeiro evento
     </button>
-    <p>
-      Boas-vindas, {{ participantDisplayName() }}! Você ainda não cadastrou nenhum evento nesta
-      conta. Use o botão acima para criar o primeiro cadastro; depois ele aparecerá aqui para
-      acompanhar, editar e compartilhar.
-    </p>
   </section>
 } @else {
   <div class="events-grid">
     @for (row of paginatedRows(); track row.event.id) {
-      <mat-card class="event-card" [class.event-card--inactive]="row.isInactive">
+      <mat-card appearance="outlined" class="event-card" [class.event-card--inactive]="row.isInactive">
         <div class="event-card-media">
           @if (row.event.imagem) {
             <img [src]="row.event.imagem" [alt]="row.event.nome" loading="lazy" />
           } @else {
             <div class="event-image-placeholder">
-              <mat-icon>image</mat-icon>
+              <mat-icon aria-hidden="true">image</mat-icon>
             </div>
           }
         </div>
@@ -95,9 +95,11 @@
               @if (row.event.status === 'recusado' && row.event.motivo_recusa) {
                 <mat-icon
                   class="reject-reason-icon"
+                  tabindex="0"
+                  role="img"
                   [matTooltip]="row.event.motivo_recusa"
                   matTooltipPosition="above"
-                  aria-label="Motivo da recusa"
+                  [attr.aria-label]="'Motivo da recusa: ' + row.event.motivo_recusa"
                 >
                   info
                 </mat-icon>
@@ -128,7 +130,7 @@
           @if (row.canReview) {
             <button
               mat-flat-button
-              class="review-action"
+              class="card-action"
               [attr.aria-label]="'Revisar evento ' + row.event.nome"
               (click)="goToReview(row.event)"
             >
@@ -138,6 +140,7 @@
           @if (row.canPublish) {
             <button
               mat-icon-button
+              class="card-icon-action"
               matTooltip="Publicar"
               [attr.aria-label]="'Publicar evento ' + row.event.nome"
               (click)="publishEvent(row.event)"
@@ -147,8 +150,8 @@
           }
           @if (row.event.status === 'publicado') {
             <button
-              mat-stroked-button
-              class="copy-link-action"
+              mat-button
+              class="card-action card-action--quiet"
               [attr.aria-label]="'Copiar link do evento ' + row.event.nome"
               (click)="copyLink(row.event)"
             >
@@ -157,8 +160,8 @@
           }
           @if (row.canEdit) {
             <button
-              mat-flat-button
-              class="edit-action"
+              mat-stroked-button
+              class="card-action"
               [attr.aria-label]="'Editar evento ' + row.event.nome"
               (click)="goToEdit(row.event)"
             >
@@ -168,7 +171,7 @@
         </mat-card-actions>
       </mat-card>
     } @empty {
-      <p class="empty-message">Nenhum evento encontrado.</p>
+      <p class="empty-message">Nenhum evento encontrado</p>
     }
   </div>
 

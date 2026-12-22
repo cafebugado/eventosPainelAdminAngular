@@ -47,7 +47,7 @@ export class TagForm implements OnInit {
   readonly isEdit = !!this.tagId;
   readonly loading = signal(this.isEdit);
   readonly saving = signal(false);
-  readonly pageTitle = computed(() => (this.isEdit ? 'Editar Tag' : 'Nova Tag'));
+  readonly pageTitle = computed(() => (this.isEdit ? 'Editar tag' : 'Nova tag'));
 
   readonly form = this.fb.nonNullable.group({
     nome: ['', Validators.required],

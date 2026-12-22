@@ -3,7 +3,7 @@
 </div>
 
 <div class="filters">
-  <mat-form-field appearance="outline" class="filter-field">
+  <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
     <mat-label>Usuário</mat-label>
     <mat-select [(ngModel)]="userIdFilter" (selectionChange)="applyFilters()">
       <mat-option value="">Todos</mat-option>
@@ -13,7 +13,7 @@
     </mat-select>
   </mat-form-field>
 
-  <mat-form-field appearance="outline" class="filter-field">
+  <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
     <mat-label>Ação</mat-label>
     <mat-select [(ngModel)]="actionFilter" (selectionChange)="applyFilters()">
       <mat-option value="">Todas</mat-option>
@@ -23,7 +23,7 @@
     </mat-select>
   </mat-form-field>
 
-  <mat-form-field appearance="outline" class="filter-field">
+  <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
     <mat-label>Entidade</mat-label>
     <mat-select [(ngModel)]="entityFilter" (selectionChange)="applyFilters()">
       <mat-option value="">Todas</mat-option>
@@ -33,12 +33,12 @@
     </mat-select>
   </mat-form-field>
 
-  <mat-form-field appearance="outline" class="filter-field">
+  <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
     <mat-label>De</mat-label>
     <input matInput type="date" [(ngModel)]="dateFromFilter" (change)="applyFilters()" />
   </mat-form-field>
 
-  <mat-form-field appearance="outline" class="filter-field">
+  <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
     <mat-label>Até</mat-label>
     <input matInput type="date" [(ngModel)]="dateToFilter" (change)="applyFilters()" />
   </mat-form-field>
@@ -73,7 +73,7 @@
     <ng-container matColumnDef="acoes">
       <th mat-header-cell *matHeaderCellDef></th>
       <td mat-cell *matCellDef="let log">
-        <button mat-icon-button (click)="openDetail(log)" aria-label="Ver detalhes">
+        <button mat-icon-button class="item-action" (click)="openDetail(log)" aria-label="Ver detalhes do registro">
           <mat-icon>visibility</mat-icon>
         </button>
       </td>
@@ -84,7 +84,7 @@
   </table>
 
   @if (logs().length === 0) {
-    <p class="empty-message">Nenhum registro encontrado.</p>
+    <p class="empty-message">Nenhum registro encontrado</p>
   }
 
   <app-pagination [totalItems]="total()" [page]="page()" (pageChange)="onPageChange($event)" />

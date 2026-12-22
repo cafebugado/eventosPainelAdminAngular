@@ -8,14 +8,15 @@ import {
   signal,
 } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ChartConfiguration, ChartData, Chart, registerables } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { EventoMetrics, EventoStatus } from '../../../core/models/evento.model';
 import { EventService } from '../../../core/services/event.service';
+import { ThemeService } from '../../../core/services/theme.service';
 
 Chart.register(...registerables);
+Chart.defaults.font.family = "'DM Sans', system-ui, sans-serif";
 
 const STATUS_LABELS: Record<EventoStatus, string> = {
   publicado: 'Publicado',
@@ -27,7 +28,7 @@ const STATUS_LABELS: Record<EventoStatus, string> = {
 
 @Component({
   selector: 'app-metricas',
-  imports: [MatCardModule, MatIconModule, MatProgressSpinnerModule, BaseChartDirective],
+  imports: [MatCardModule, MatProgressSpinnerModule, BaseChartDirective],
   templateUrl: './metricas.html',
   styleUrl: './metricas.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,17 +36,21 @@ const STATUS_LABELS: Record<EventoStatus, string> = {
 export class Metricas implements OnInit {
   private readonly eventService = inject(EventService);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly themeService = inject(ThemeService);
 
   readonly metrics = signal<EventoMetrics | null>(null);
   readonly metricsLoading = signal(false);
 
+  // As cores vêm das variáveis do metricas.scss, que mudam com a classe
+  // .dark-theme. Ler o tema aqui faz os gráficos recalcularem ao trocar o tema.
   private readVar(name: string, fallback: string): string {
+    this.themeService.theme();
     const value = getComputedStyle(this.elementRef.nativeElement).getPropertyValue(name).trim();
     return value || fallback;
   }
 
   private palette(index: number): string {
-    return this.readVar(`--chart-series-${index}`, '#2a78d6');
+    return this.readVar(`--chart-series-${index}`, '#d95a00');
   }
 
   private get seriesPalette(): string[] {
@@ -53,15 +58,19 @@ export class Metricas implements OnInit {
   }
 
   private get chartSurface(): string {
-    return this.readVar('--chart-surface', '#fcfcfb');
+    return this.readVar('--chart-surface', '#ffffff');
+  }
+
+  private get neutralBar(): string {
+    return this.readVar('--chart-neutral', '#a8a29e');
   }
 
   private get gridColor(): string {
-    return this.readVar('--chart-grid', '#e1e0d9');
+    return this.readVar('--chart-grid', '#e8e6e3');
   }
 
   private get axisColor(): string {
-    return this.readVar('--chart-axis', '#898781');
+    return this.readVar('--chart-axis', '#78716c');
   }
 
   readonly diaSemanaChart = computed<ChartData<'bar'>>(() => {
@@ -72,7 +81,7 @@ export class Metricas implements OnInit {
         {
           label: 'Eventos',
           data: data.map((item) => item.total),
-          backgroundColor: this.palette(1),
+          backgroundColor: this.neutralBar,
           borderRadius: 4,
           maxBarThickness: 24,
         },
@@ -216,7 +225,7 @@ export class Metricas implements OnInit {
         {
           label: 'Eventos',
           data: data.map((item) => item.total),
-          backgroundColor: this.palette(2),
+          backgroundColor: this.neutralBar,
           borderRadius: 4,
           maxBarThickness: 24,
         },

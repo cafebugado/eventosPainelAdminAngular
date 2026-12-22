@@ -1,15 +1,27 @@
+// Menu lateral: um degrau abaixo da página no claro e o mais fundo no escuro.
 .sidebar {
   display: flex;
   flex-direction: column;
   height: 100vh;
   width: 240px;
-  background: var(--mat-sys-surface-container-low);
-  border-right: 1px solid var(--mat-sys-outline-variant);
-  transition: width 0.2s ease;
   flex-shrink: 0;
+  background: light-dark(var(--mat-sys-surface-container), var(--mat-sys-surface-container-lowest));
+  border-right: 1px solid var(--mat-sys-outline-variant);
 
   &.collapsed {
-    width: 72px;
+    width: 64px;
+
+    .sidebar-header {
+      justify-content: center;
+    }
+
+    .sidebar-footer {
+      flex-direction: column;
+    }
+
+    .logout-button {
+      margin-left: 0;
+    }
   }
 }
 
@@ -17,8 +29,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px;
   height: 64px;
+  padding: 0 8px 0 20px;
+  box-sizing: border-box;
 }
 
 .brand {
@@ -27,33 +40,63 @@
   white-space: nowrap;
 }
 
+.sidebar-icon-button {
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .sidebar-nav {
   flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   padding: 8px;
 }
 
+// Itens de 36px, ícones na mesma coluna. O item ativo sobe um degrau de
+// superfície e o ícone ganha o laranja, que marca a seleção.
 .nav-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  color: var(--mat-sys-on-surface);
+  height: 36px;
+  padding: 0 12px;
+  flex-shrink: 0;
+  border-radius: var(--app-radius-control);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
+  transition:
+    background-color var(--app-duration-fast) var(--app-ease),
+    color var(--app-duration-fast) var(--app-ease);
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
 
   &:hover {
-    background: var(--mat-sys-surface-container);
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
+    color: var(--mat-sys-on-surface);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
   }
 
   &.active {
-    background: var(--mat-sys-secondary-container);
-    color: var(--mat-sys-on-secondary-container);
+    background: var(--mat-sys-surface-container-low);
+    box-shadow: inset 0 0 0 1px var(--mat-sys-outline-variant);
+    color: var(--mat-sys-on-surface);
+    font-weight: 500;
+
+    mat-icon {
+      color: var(--app-accent-ink);
+    }
   }
 }
 
@@ -61,7 +104,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px;
+  padding: 12px 8px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
 }
 
 .user-info {
@@ -69,34 +113,34 @@
   align-items: center;
   gap: 8px;
   flex: 1;
-  overflow: hidden;
+  min-width: 0;
 }
 
 .avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   overflow: hidden;
+  border-radius: 50%;
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
 
   .avatar-img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
   }
 }
 
 .user-details {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  min-width: 0;
 }
 
 .user-name {

@@ -4,5 +4,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <button mat-flat-button class="cancel-action-button" (click)="onCancel()">{{ data.cancelLabel ?? 'Cancelar' }}</button>
-  <button mat-flat-button color="warn" (click)="onConfirm()">{{ data.confirmLabel ?? 'Excluir' }}</button>
+  <button mat-flat-button class="destructive-action-button" (click)="onConfirm()">{{ data.confirmLabel ?? 'Excluir' }}</button>
 </mat-dialog-actions>

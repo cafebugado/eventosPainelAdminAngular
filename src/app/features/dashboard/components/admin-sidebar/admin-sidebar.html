@@ -3,7 +3,14 @@
     @if (!sidebarService.collapsed()) {
       <span class="brand">Café Bugado</span>
     }
-    <button mat-icon-button (click)="toggleCollapse()" [matTooltip]="sidebarService.collapsed() ? 'Expandir' : 'Recolher'">
+    <button
+      mat-icon-button
+      class="sidebar-icon-button"
+      (click)="toggleCollapse()"
+      [attr.aria-label]="sidebarService.collapsed() ? 'Expandir menu' : 'Recolher menu'"
+      [attr.aria-expanded]="!sidebarService.collapsed()"
+      [matTooltip]="sidebarService.collapsed() ? 'Expandir' : 'Recolher'"
+    >
       <mat-icon>{{ sidebarService.collapsed() ? 'menu' : 'menu_open' }}</mat-icon>
     </button>
   </div>
@@ -17,7 +24,7 @@
         [matTooltip]="sidebarService.collapsed() ? item.label : ''"
         matTooltipPosition="right"
       >
-        <mat-icon>{{ item.icon }}</mat-icon>
+        <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
         @if (!sidebarService.collapsed()) {
           <span>{{ item.label }}</span>
         }
@@ -29,12 +36,12 @@
       target="_blank"
       rel="noopener"
       class="nav-item"
-      [matTooltip]="sidebarService.collapsed() ? 'Ver Site' : ''"
+      [matTooltip]="sidebarService.collapsed() ? 'Ver site' : ''"
       matTooltipPosition="right"
     >
-      <mat-icon>open_in_new</mat-icon>
+      <mat-icon aria-hidden="true">open_in_new</mat-icon>
       @if (!sidebarService.collapsed()) {
-        <span>Ver Site</span>
+        <span>Ver site</span>
       }
     </a>
   </nav>
@@ -42,7 +49,13 @@
   <mat-divider />
 
   <div class="sidebar-footer">
-    <button mat-icon-button (click)="toggleTheme()" [matTooltip]="themeService.theme() === 'dark' ? 'Tema claro' : 'Tema escuro'">
+    <button
+      mat-icon-button
+      class="sidebar-icon-button"
+      (click)="toggleTheme()"
+      [attr.aria-label]="themeService.theme() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'"
+      [matTooltip]="themeService.theme() === 'dark' ? 'Tema claro' : 'Tema escuro'"
+    >
       <mat-icon>{{ themeService.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
     </button>
 
@@ -62,7 +75,7 @@
       </div>
     }
 
-    <button mat-icon-button (click)="handleLogout()" matTooltip="Sair" class="logout-button">
+    <button mat-icon-button (click)="handleLogout()" matTooltip="Sair" aria-label="Sair" class="sidebar-icon-button logout-button">
       <mat-icon>logout</mat-icon>
     </button>
   </div>

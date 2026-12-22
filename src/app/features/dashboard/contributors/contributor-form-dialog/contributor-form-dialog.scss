@@ -1,8 +1,8 @@
+@use '@angular/material' as mat;
+@use '../../../../shared/styles/page' as page;
+
 .contributor-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 320px;
+  @include page.dialog-form;
 }
 
 .full-width {
@@ -16,13 +16,13 @@
 
   .full-width {
     flex: 1;
+    min-width: 0;
   }
 
+  // Alinha o botão Buscar com a caixa do campo, não com a dica embaixo.
   button {
     margin-top: 8px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    height: 40px;
   }
 }
 
@@ -34,8 +34,10 @@
   align-self: center;
 }
 
-.save-button mat-spinner {
-  display: inline-block;
-  margin-right: 8px;
-  vertical-align: middle;
+.save-spinner {
+  @include mat.progress-spinner-overrides(
+    (
+      active-indicator-color: currentColor,
+    )
+  );
 }

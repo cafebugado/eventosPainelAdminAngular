@@ -1,5 +1,6 @@
+@use '@angular/material' as mat;
 @use '../../../shared/styles/page' as page;
-@use '../../../shared/styles/buttons' as buttons;
+@use '../../../shared/styles/status';
 
 .page-header {
   @include page.page-header;
@@ -7,13 +8,14 @@
   h1 {
     margin: 0;
     font: var(--mat-sys-headline-small);
+    font-weight: 500;
   }
 }
 
 .filters {
   display: flex;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 8px;
   flex-wrap: wrap;
 
   .search-field {
@@ -41,9 +43,14 @@
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 8px;
-  background: var(--mat-sys-surface-container-low);
+
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--mat-sys-surface-container-low),
+      outlined-container-shape: var(--app-radius-card),
+      outlined-outline-color: var(--mat-sys-outline-variant),
+    )
+  );
 
   mat-card-content {
     display: flex;
@@ -55,14 +62,16 @@
 
   mat-card-actions {
     min-height: auto;
-    padding: 0 12px 12px;
+    padding: 0 16px 16px;
   }
 }
 
 .event-card--inactive {
-  border-color: var(--mat-sys-outline);
-  background: var(--mat-sys-surface-container);
-  box-shadow: none;
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--mat-sys-surface-container),
+    )
+  );
 
   .event-card-media {
     position: relative;
@@ -72,7 +81,7 @@
       content: '';
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.28);
+      background: color-mix(in srgb, var(--mat-sys-surface) 30%, transparent);
       pointer-events: none;
     }
   }
@@ -80,7 +89,7 @@
   .event-card-media img,
   .event-image-placeholder {
     filter: grayscale(1);
-    opacity: 0.58;
+    opacity: 0.6;
   }
 
   .event-name,
@@ -91,27 +100,6 @@
 
   .event-meta-item {
     background: var(--mat-sys-surface-container-high);
-  }
-
-  .copy-link-action {
-    border-color: var(--mat-sys-outline);
-    color: var(--mat-sys-on-surface-variant);
-  }
-
-  .edit-action {
-    color: var(--mat-sys-on-surface-variant);
-    background: linear-gradient(
-      135deg,
-      var(--mat-sys-surface-container-high) 0%,
-      var(--mat-sys-outline-variant) 100%
-    );
-    box-shadow: none;
-
-    &:not([disabled]):hover,
-    &:not([disabled]):active {
-      box-shadow: none;
-      transform: none;
-    }
   }
 }
 
@@ -129,9 +117,6 @@
     display: block;
     width: 100%;
     height: 100%;
-  }
-
-  img {
     object-fit: cover;
     object-position: center;
   }
@@ -163,14 +148,15 @@
 .status-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .reject-reason-icon {
   font-size: 18px;
   width: 18px;
   height: 18px;
-  color: var(--mat-sys-error, #f44336);
+  border-radius: 50%;
+  color: var(--mat-sys-error);
   cursor: help;
 }
 
@@ -179,7 +165,7 @@
   margin: 0;
   overflow: hidden;
   font: var(--mat-sys-title-medium);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.3;
   overflow-wrap: anywhere;
   -webkit-line-clamp: 2;
@@ -197,8 +183,8 @@
   display: flex;
   align-items: flex-start;
   min-width: 0;
-  padding: 10px;
-  border-radius: 8px;
+  padding: 8px 12px;
+  border-radius: var(--app-radius-control);
   background: var(--mat-sys-surface-container);
 
   div {
@@ -219,14 +205,15 @@
 .event-meta-value {
   margin-top: 2px;
   font: var(--mat-sys-body-medium);
-  font-weight: 600;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
 .skeleton-media,
 .skeleton-line {
   background: var(--mat-sys-surface-container-high);
-  border-radius: 8px;
+  border-radius: var(--app-radius-control);
   animation: skeleton-pulse 1.2s ease-in-out infinite;
 }
 
@@ -236,7 +223,7 @@
 
   &--title {
     width: 78%;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
 
   &--badge {
@@ -268,121 +255,43 @@
 }
 
 .status-badge {
-  display: inline-block;
-  font: var(--mat-sys-label-small);
-  padding: 2px 8px;
-  border-radius: 8px;
-  margin-top: 4px;
-  text-transform: capitalize;
-
-  &.status-publicado {
-    background: rgba(buttons.$brand-orange, 0.16);
-    color: buttons.$brand-orange-light;
-  }
-
-  &.status-em-analise {
-    background: rgba(buttons.$brand-blue, 0.16);
-    color: buttons.$brand-blue-light;
-  }
-
-  &.status-recusado {
-    background: var(--mat-sys-error-container);
-    color: var(--mat-sys-on-error-container);
-  }
-
-  &.status-rascunho {
-    background: var(--mat-sys-surface-container-high);
-    color: var(--mat-sys-on-surface-variant);
-  }
-
-  &.status-arquivado {
-    background: var(--mat-sys-error-container);
-    color: var(--mat-sys-on-error-container);
-  }
-
-  &.status-inativo {
-    background: var(--mat-sys-surface-container-high);
-    color: var(--mat-sys-on-surface-variant);
-  }
+  @include status.status-badge;
 }
 
 .actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
-.copy-link-action {
-  min-width: 0;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font: var(--mat-sys-label-large);
-  letter-spacing: 0;
-}
-
-.review-action {
-  min-width: 0;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 8px;
-  color: #ffffff;
-  font: var(--mat-sys-label-large);
-  font-weight: 600;
-  letter-spacing: 0;
-  background: linear-gradient(
-    135deg,
-    buttons.$brand-blue-light 0%,
-    buttons.$brand-blue 50%,
-    buttons.$brand-blue-dark 100%
+// Revisar é a ação principal do card (laranja); Editar tem contorno e Copiar
+// link é só texto.
+.card-action {
+  @include mat.button-overrides(
+    (
+      filled-container-height: 36px,
+      filled-horizontal-padding: 16px,
+      outlined-container-height: 36px,
+      outlined-horizontal-padding: 16px,
+      text-container-height: 36px,
+      text-horizontal-padding: 12px,
+    )
   );
-  box-shadow: 0 3px 12px rgba(buttons.$brand-blue, 0.28);
-  transition:
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
 
-  &:not([disabled]):hover {
-    box-shadow: 0 5px 18px rgba(buttons.$brand-blue, 0.42);
-    transform: translateY(-1px);
-  }
-
-  &:not([disabled]):active {
-    box-shadow: 0 2px 8px rgba(buttons.$brand-blue, 0.24);
-    transform: translateY(0);
+  &--quiet {
+    @include mat.button-overrides(
+      (
+        text-label-text-color: var(--mat-sys-on-surface-variant),
+        text-state-layer-color: var(--mat-sys-on-surface),
+      )
+    );
   }
 }
 
-.edit-action {
-  min-width: 0;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 8px;
-  font: var(--mat-sys-label-large);
-  font-weight: 600;
-  letter-spacing: 0;
-  color: #ffffff;
-  background: linear-gradient(
-    135deg,
-    buttons.$brand-orange-light 0%,
-    buttons.$brand-orange 50%,
-    buttons.$brand-orange-dark 100%
-  );
-  box-shadow: 0 3px 12px rgba(buttons.$brand-orange, 0.28);
-  transition:
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-
-  &:not([disabled]):hover {
-    box-shadow: 0 5px 18px rgba(buttons.$brand-orange, 0.42);
-    transform: translateY(-1px);
-  }
-
-  &:not([disabled]):active {
-    box-shadow: 0 2px 8px rgba(buttons.$brand-orange, 0.24);
-    transform: translateY(0);
-  }
+.card-icon-action {
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .empty-message {
@@ -395,20 +304,21 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 12px;
   padding: 32px 16px;
   text-align: center;
 
-  .primary-action-button {
-    min-width: 236px;
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-title-large);
+    font-weight: 500;
   }
 
   p {
-    max-width: 520px;
-    margin: 0;
+    max-width: 440px;
+    margin: 0 0 8px;
     color: var(--mat-sys-on-surface-variant);
     font: var(--mat-sys-body-medium);
-    line-height: 1.6;
   }
 }
 

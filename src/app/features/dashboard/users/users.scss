@@ -1,12 +1,8 @@
+@use '@angular/material' as mat;
 @use '../../../shared/styles/page' as page;
 
 .page-header {
   @include page.page-header;
-
-  h1 {
-    margin: 0;
-    font: var(--mat-sys-headline-small);
-  }
 }
 
 .loading-container {
@@ -14,20 +10,30 @@
 }
 
 .users-table {
-  width: 100%;
+  @include page.data-table;
 }
 
+// "Você": marca a própria linha, sem cor de destaque.
 .you-chip {
   margin-left: 8px;
-  font: var(--mat-sys-label-small);
   min-height: 20px;
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
+  font: var(--mat-sys-label-small);
+
+  @include mat.chips-overrides(
+    (
+      outline-color: var(--mat-sys-outline-variant),
+      label-text-color: var(--mat-sys-on-surface-variant),
+    )
+  );
 }
 
 .role-select {
   width: 180px;
-  margin-bottom: -1.25em;
+  margin: 8px 0;
+}
+
+.item-action {
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .empty-message {

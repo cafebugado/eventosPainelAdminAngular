@@ -2,7 +2,7 @@
   <h1>Tags</h1>
   <button mat-flat-button class="primary-action-button" (click)="goToCreate()">
     <mat-icon>add</mat-icon>
-    Nova Tag
+    Nova tag
   </button>
 </div>
 
@@ -13,22 +13,22 @@
 } @else {
   <div class="tags-grid">
     @for (tag of tags(); track tag.id) {
-      <mat-card class="tag-card">
+      <mat-card appearance="outlined" class="tag-card">
         <mat-card-content>
-          <div class="tag-swatch" [style.background]="tag.cor"></div>
+          <span class="tag-swatch" [style.background]="tag.cor" aria-hidden="true"></span>
           <span class="tag-name">{{ tag.nome }}</span>
         </mat-card-content>
         <mat-card-actions align="end">
-          <button mat-icon-button (click)="goToEdit(tag)" aria-label="Editar">
+          <button mat-icon-button class="item-action" (click)="goToEdit(tag)" [attr.aria-label]="'Editar tag ' + tag.nome">
             <mat-icon>edit</mat-icon>
           </button>
-          <button mat-icon-button (click)="deleteTag(tag)" aria-label="Excluir">
+          <button mat-icon-button class="item-action" (click)="deleteTag(tag)" [attr.aria-label]="'Excluir tag ' + tag.nome">
             <mat-icon>delete</mat-icon>
           </button>
         </mat-card-actions>
       </mat-card>
     } @empty {
-      <p class="empty-message">Nenhuma tag cadastrada.</p>
+      <p class="empty-message">Nenhuma tag cadastrada</p>
     }
   </div>
 }

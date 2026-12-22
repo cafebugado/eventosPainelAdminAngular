@@ -1,27 +1,14 @@
 <div class="login-page">
 
-  <!-- Animated background -->
-  <div class="login-bg" aria-hidden="true">
-    <div class="bg-orb bg-orb--1"></div>
-    <div class="bg-orb bg-orb--2"></div>
-    <div class="bg-orb bg-orb--3"></div>
-    <div class="bg-wave"></div>
-    <ul class="bg-particles">
-      <li></li><li></li><li></li><li></li><li></li>
-      <li></li><li></li><li></li><li></li><li></li>
-    </ul>
-  </div>
 
   <div class="login-container">
-    <mat-card class="login-card">
-      <mat-card-header class="login-card-header">
+    <mat-card appearance="outlined" class="login-card">
+      <header class="login-card-header">
         <img src="logoEventosCafeBugado.png" alt="Eventos Café Bugado" class="login-logo" />
-        <mat-card-subtitle class="login-subtitle">Painel Administrativo</mat-card-subtitle>
-      </mat-card-header>
+        <p class="login-subtitle">Painel administrativo</p>
+      </header>
 
-      <div class="login-divider"></div>
-
-      <mat-card-content class="login-content">
+      <div class="login-content">
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form">
 
           <mat-form-field appearance="outline" class="full-width">
@@ -72,28 +59,22 @@
           </div>
 
           @if (errorMessage()) {
-            <p class="error-message">{{ errorMessage() }}</p>
+            <p class="error-message" role="alert">{{ errorMessage() }}</p>
           }
 
           <button
             mat-flat-button
             type="submit"
             class="full-width submit-button"
-            [class.submit-button--loading]="loading()"
             [disabled]="loading()"
           >
             @if (loading()) {
               <span class="submit-loading">
-                <span class="submit-dots">
-                  <span></span><span></span><span></span>
-                </span>
-                <span class="submit-loading-text">Entrando</span>
+                <mat-spinner diameter="18" class="submit-spinner" aria-hidden="true" />
+                Entrando
               </span>
             } @else {
-              <span class="submit-label">
-                <mat-icon class="submit-icon">login</mat-icon>
-                Entrar
-              </span>
+              Entrar
             }
           </button>
 
@@ -127,7 +108,7 @@
           </p>
 
         </form>
-      </mat-card-content>
+      </div>
     </mat-card>
   </div>
 </div>

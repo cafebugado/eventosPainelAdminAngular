@@ -2,11 +2,6 @@
 
 .page-header {
   @include page.page-header;
-
-  h1 {
-    margin: 0;
-    font: var(--mat-sys-headline-small);
-  }
 }
 
 .loading-container {
@@ -16,16 +11,24 @@
 .contributors-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 
 .contributor-card {
+  @include page.outlined-card;
+
   mat-card-content {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+    padding: 20px 16px 8px;
     text-align: center;
+  }
+
+  mat-card-actions {
+    min-height: auto;
+    padding: 0 8px 8px;
   }
 }
 
@@ -39,10 +42,17 @@
 .contributor-info {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .contributor-name {
+  overflow: hidden;
+  font: var(--mat-sys-body-medium);
   font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .contributor-username {
@@ -52,11 +62,35 @@
 
 .contributor-links {
   display: flex;
-  gap: 8px;
+  gap: 4px;
 
   a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--app-radius-control);
     color: var(--mat-sys-on-surface-variant);
+    transition:
+      background-color var(--app-duration-fast) var(--app-ease),
+      color var(--app-duration-fast) var(--app-ease);
+
+    &:hover {
+      background: var(--mat-sys-surface-container);
+      color: var(--mat-sys-on-surface);
+    }
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
   }
+}
+
+.item-action {
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .empty-message {

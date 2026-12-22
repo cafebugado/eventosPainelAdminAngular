@@ -1,69 +1,154 @@
 @use '../../../shared/styles/page' as page;
 
+// ─── Cabeçalho ───────────────────────────────────────────────
+
 .page-header {
-  @include page.page-header;
+  margin-bottom: 24px;
 
   h1 {
     margin: 0;
     font: var(--mat-sys-headline-small);
+    font-weight: 500;
   }
 }
 
-.greeting {
+.page-context {
   margin: 4px 0 0;
-  color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
 }
 
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
+// ─── Totais ──────────────────────────────────────────────────
+
+// Eventos é o número que lidera; os outros totais ficam menores ao lado.
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
-.stat-card {
-  cursor: pointer;
-  transition: background-color 0.15s ease;
+.stat,
+.period {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--mat-sys-on-surface);
+  text-decoration: none;
+  transition: background-color var(--app-duration-fast) var(--app-ease);
 
   &:hover {
-    background: var(--mat-sys-surface-container-highest);
-  }
-
-  mat-card-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    text-align: center;
+    background: var(--mat-sys-surface-container);
   }
 }
 
-.stat-value {
-  font: var(--mat-sys-headline-medium);
-  font-weight: 600;
+.stat {
+  flex: 1 1 140px;
+  justify-content: space-between;
+  min-height: 96px;
+  padding: 16px 20px;
+  box-sizing: border-box;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-card);
+  background: var(--mat-sys-surface-container-low);
+
+  &--lead {
+    flex: 2 1 240px;
+
+    .stat-value {
+      font: var(--mat-sys-headline-large);
+      font-weight: 500;
+    }
+  }
 }
 
 .stat-label {
+  font: var(--mat-sys-body-medium);
   color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
+}
+
+.stat-value,
+.period-value {
+  font: var(--mat-sys-headline-small);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+// ─── Recortes de período ─────────────────────────────────────
+
+// Uma faixa só, dividida por linhas finas, em vez de cinco cards iguais.
+.periods {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 24px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-card);
+  background: var(--mat-sys-surface-container-low);
+  overflow: hidden;
+}
+
+.period {
+  padding: 16px 20px;
+
+  & + & {
+    border-left: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+// ─── Painéis ─────────────────────────────────────────────────
+
+.panel {
+  padding: 20px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  margin: -4px 0 8px;
+}
+
+.panel-title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 500;
+}
+
+// O único número em laranja do Painel: o que pede ação agora.
+.pending-count {
+  color: var(--app-accent-ink);
+  font: var(--mat-sys-headline-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .breakdown-card {
-  margin-bottom: 16px;
+  margin-bottom: 24px;
+
+  .panel-title {
+    margin-bottom: 12px;
+  }
 }
 
 .breakdown-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 0;
+  padding: 4px 0;
 }
 
 .breakdown-label {
   width: 72px;
   flex-shrink: 0;
   font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .breakdown-bar {
@@ -83,16 +168,17 @@
   }
 
   &--noturno {
-    background: var(--mat-sys-tertiary);
+    background: var(--mat-sys-on-surface-variant);
   }
 }
 
 .breakdown-value {
-  width: 32px;
+  width: 40px;
   flex-shrink: 0;
   text-align: right;
   font: var(--mat-sys-body-medium);
-  font-weight: 600;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .loading-container {
@@ -101,66 +187,97 @@
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
   align-items: start;
 }
 
-.list-card {
-  mat-card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
+// ─── Listas ──────────────────────────────────────────────────
 
-  mat-card-content {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 360px;
-    overflow-y: auto;
-  }
+.event-list,
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 360px;
+  margin: 0 -8px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
 }
 
-.see-all-button {
-  color: var(--mat-sys-primary);
-}
-
-.list-item {
+.event-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  min-height: 56px;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: var(--app-radius-control);
+  box-sizing: border-box;
 
-  &--button {
-    width: 100%;
-    border: none;
-    background: none;
-    text-align: left;
-    font: inherit;
+  &--link {
     color: inherit;
-    cursor: pointer;
-  }
+    text-decoration: none;
+    transition: background-color var(--app-duration-fast) var(--app-ease);
 
-  &:hover {
-    background: var(--mat-sys-surface-container-highest);
+    &:hover {
+      background: var(--mat-sys-surface-container);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
   }
+}
+
+.activity-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+}
+
+// Ficha de agenda: dia grande e mês abreviado, a assinatura do painel.
+.date-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--app-radius-control);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+
+  &--pending {
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+}
+
+.date-stamp-day {
+  font: var(--mat-sys-title-medium);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.date-stamp-month {
+  font: var(--mat-sys-label-small);
+  line-height: 1;
 }
 
 .item-main {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
 
-.copy-button {
-  flex-shrink: 0;
-  color: var(--mat-sys-on-surface-variant);
-}
-
 .item-title {
+  font: var(--mat-sys-body-medium);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -168,10 +285,65 @@
 }
 
 .item-meta {
-  color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.icon-action,
+.row-chevron {
+  flex-shrink: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.row-chevron {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
 }
 
 .empty-message {
   @include page.empty-message;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Em telas médias, Eventos ocupa a linha toda e os outros totais dividem a
+// linha de baixo.
+@media (max-width: 900px) {
+  .stat--lead {
+    flex-basis: 100%;
+  }
+}
+
+// No celular: "Cadastrados por mim" ocupa a linha toda e os quatro períodos
+// ficam em duas colunas.
+@media (max-width: 600px) {
+  .periods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .period {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+
+    & + & {
+      border-left: none;
+    }
+
+    &:first-child {
+      grid-column: 1 / -1;
+      border-top: none;
+    }
+
+    &:nth-child(odd):not(:first-child) {
+      border-left: 1px solid var(--mat-sys-outline-variant);
+    }
+  }
 }
