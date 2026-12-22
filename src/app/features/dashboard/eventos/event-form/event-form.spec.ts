@@ -316,3 +316,260 @@ describe('EventForm (salvar)', () => {
     });
   });
 });
+
+describe('EventForm (capa do evento)', () => {
+  const CAPA = 'https://cdn.exemplo.test/capa.png';
+  const EVENT = {
+    id: 'e-1',
+    slug: 'meetup-angular',
+    nome: 'Meetup Angular',
+    descricao: null,
+    data_evento: '10/01/2099',
+    horario: '19:00',
+    dia_semana: 'Sábado',
+    periodo: 'Noturno',
+    link: 'https://exemplo.test/meetup',
+    imagem: CAPA,
+    modalidade: 'Online',
+    endereco: null,
+    cidade: null,
+    estado: null,
+    status: 'publicado',
+    created_at: '2026-12-01T10:00:00Z',
+    updated_at: '2026-12-01T10:00:00Z',
+  } as unknown as EventoRead;
+
+  // Dá tempo de o FileReader do jsdom gerar a prévia.
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const png = (name: string) => new File(['x'], name, { type: 'image/png' });
+  /** O input de arquivo, como o navegador entrega no evento change. */
+  const pick = (file: File) => ({ target: { files: [file], value: `C:\\fakepath\\${file.name}` } });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  function setup() {
+    TestBed.configureTestingModule({
+      imports: [EventForm],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideNativeDateAdapter(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'meetup-angular' }) } },
+        },
+      ],
+    });
+    const events = TestBed.inject(EventService);
+    const tags = TestBed.inject(TagService);
+    const spies = {
+      update: vi.spyOn(events, 'updateEvent').mockReturnValue(of(EVENT)),
+      upload: vi.spyOn(events, 'uploadEventImage').mockReturnValue(of(EVENT)),
+      notify: vi.spyOn(TestBed.inject(NotificationService), 'showNotification'),
+    };
+    vi.spyOn(events, 'eventNameExists').mockReturnValue(of(false));
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    vi.spyOn(tags, 'getTags').mockReturnValue(of([]));
+    vi.spyOn(tags, 'setEventTags').mockReturnValue(of([]));
+    vi.spyOn(events, 'getEventBySlugOrId').mockReturnValue(of({ ...EVENT, tags: [] }));
+    vi.spyOn(tags, 'getEventTags').mockReturnValue(of([{ id: 't1', nome: 'Angular' } as TagRead]));
+    const fixture = TestBed.createComponent(EventForm);
+    fixture.detectChanges();
+    return { component: fixture.componentInstance, fixture, spies };
+  }
+
+  /** Cada arquivo fica "sendo lido" até o teste mandar terminar. */
+  function controlledReads() {
+    const pending: { resolve: (b: unknown) => void; reject: (e: unknown) => void }[] = [];
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(() => new Promise((resolve, reject) => pending.push({ resolve, reject }))),
+    );
+    const bitmap = { width: 10, height: 10, close: vi.fn() };
+    return {
+      finish: (i: number) => pending[i].resolve(bitmap),
+      fail: (i: number) =>
+        pending[i].reject(new DOMException('não decodifica', 'InvalidStateError')),
+    };
+  }
+
+  it('arquivo que o navegador não lê: mantém a capa atual, avisa no campo e não salva imagem nula', async () => {
+    const { component, fixture, spies } = setup();
+    const reads = controlledReads();
+
+    component.onImageFileSelected(pick(png('foto.heic')) as unknown as Event);
+    reads.fail(0);
+    await settle();
+    fixture.detectChanges();
+
+    expect(component.form.controls.imagemUrl.value).toBe(CAPA);
+    expect(component.imagePreview()).toBe(CAPA);
+    expect(component.imageError()).toMatch(/Não foi possível ler esta imagem/);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Não foi possível ler esta imagem',
+    );
+
+    component.form.controls.descricao.setValue('<p>Nova descrição</p>');
+    component.onSubmit();
+
+    expect(spies.upload).not.toHaveBeenCalled();
+    expect(spies.update).toHaveBeenCalledTimes(1);
+    expect(spies.update.mock.calls[0][1]).toMatchObject({ imagem: CAPA });
+  });
+
+  it('enquanto a imagem é processada, salvar fica bloqueado e a tela diz o porquê', async () => {
+    const { component, fixture, spies } = setup();
+    const reads = controlledReads();
+    component.form.controls.descricao.setValue('<p>Nova descrição</p>');
+
+    component.onImageFileSelected(pick(png('capa-nova.png')) as unknown as Event);
+    fixture.detectChanges();
+
+    expect(component.formActionsDisabled()).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Processando imagem');
+    component.onSubmit();
+    expect(spies.update).not.toHaveBeenCalled();
+    expect(component.form.controls.imagemUrl.value).toBe(CAPA);
+
+    reads.finish(0);
+    await settle();
+    fixture.detectChanges();
+
+    expect(component.formActionsDisabled()).toBe(false);
+    expect(component.selectedImageFile()?.name).toBe('capa-nova.png');
+    component.onSubmit();
+    expect(spies.update.mock.calls[0][1]).toMatchObject({ imagem: null });
+    expect(spies.upload).toHaveBeenCalledWith(
+      'e-1',
+      expect.objectContaining({ name: 'capa-nova.png' }),
+    );
+  });
+
+  it('dois arquivos seguidos: vale o último, mesmo que o primeiro termine depois', async () => {
+    const { component } = setup();
+    const reads = controlledReads();
+
+    component.onImageFileSelected(pick(png('primeira.png')) as unknown as Event);
+    component.onImageFileSelected(pick(png('segunda.png')) as unknown as Event);
+    reads.finish(1);
+    await settle();
+    reads.finish(0);
+    await settle();
+
+    expect(component.selectedImageFile()?.name).toBe('segunda.png');
+    expect(component.formActionsDisabled()).toBe(false);
+  });
+
+  it('uma falha do primeiro arquivo não apaga o segundo, já escolhido', async () => {
+    const { component } = setup();
+    const reads = controlledReads();
+
+    component.onImageFileSelected(pick(png('primeira.png')) as unknown as Event);
+    component.onImageFileSelected(pick(png('segunda.png')) as unknown as Event);
+    reads.finish(1);
+    await settle();
+    reads.fail(0);
+    await settle();
+
+    expect(component.selectedImageFile()?.name).toBe('segunda.png');
+    expect(component.imageError()).toBeNull();
+  });
+
+  it('depois de um erro, o mesmo arquivo pode ser escolhido de novo', async () => {
+    const { component } = setup();
+    const reads = controlledReads();
+    const event = pick(png('foto.heic'));
+
+    component.onImageFileSelected(event as unknown as Event);
+    reads.fail(0);
+    await settle();
+
+    // Com o campo vazio, o navegador dispara change mesmo para o mesmo arquivo.
+    expect(event.target.value).toBe('');
+  });
+
+  it('um arquivo inválido escolhido depois cancela o que estava em processamento', async () => {
+    const { component } = setup();
+    const reads = controlledReads();
+
+    component.onImageFileSelected(pick(png('capa-nova.png')) as unknown as Event);
+    component.onImageFileSelected(
+      pick(new File(['x'], 'notas.pdf', { type: 'application/pdf' }) as File) as unknown as Event,
+    );
+    reads.finish(0);
+    await settle();
+
+    expect(component.selectedImageFile()).toBeUndefined();
+    expect(component.form.controls.imagemUrl.value).toBe(CAPA);
+    expect(component.formActionsDisabled()).toBe(true);
+  });
+
+  /** A prévia do arquivo fica sendo gerada até o teste mandar terminar. */
+  function controlledPreviews() {
+    const readers: { onload: (() => void) | null; result: string }[] = [];
+    vi.stubGlobal(
+      'FileReader',
+      class {
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        result = 'data:image/png;base64,eA==';
+        readAsDataURL() {
+          readers.push(this);
+        }
+      },
+    );
+    return { finish: (i: number) => readers[i].onload?.() };
+  }
+
+  it('remover a imagem antes de a prévia ficar pronta não traz o arquivo de volta', async () => {
+    const { component } = setup();
+    const reads = controlledReads();
+    const previews = controlledPreviews();
+
+    component.onImageFileSelected(pick(png('capa-nova.png')) as unknown as Event);
+    reads.finish(0);
+    await settle();
+
+    component.onRemoveImage();
+    previews.finish(0);
+    await settle();
+
+    expect(component.imagePreview()).toBeNull();
+    expect(component.selectedImageFile()).toBeUndefined();
+    expect(component.imageRemoved()).toBe(true);
+  });
+
+  it('um arquivo inválido escolhido enquanto a prévia é gerada não deixa outro arquivo escolhido sem aparecer', async () => {
+    const { component } = setup();
+    const reads = controlledReads();
+    const previews = controlledPreviews();
+
+    component.onImageFileSelected(pick(png('capa-nova.png')) as unknown as Event);
+    reads.finish(0);
+    await settle();
+    component.onImageFileSelected(
+      pick(new File(['x'], 'notas.pdf', { type: 'application/pdf' })) as unknown as Event,
+    );
+    previews.finish(0);
+    await settle();
+
+    expect(component.selectedImageFile()).toBeUndefined();
+    expect(component.form.controls.imagemUrl.value).toBe(CAPA);
+    expect(component.imagePreview()).toBe(CAPA);
+  });
+
+  it('digitar uma URL durante o processamento cancela o arquivo em andamento', async () => {
+    const { component } = setup();
+    const reads = controlledReads();
+
+    component.onImageFileSelected(pick(png('capa-nova.png')) as unknown as Event);
+    component.form.controls.imagemUrl.setValue('https://cdn.exemplo.test/outra.png');
+    reads.finish(0);
+    await settle();
+
+    expect(component.selectedImageFile()).toBeUndefined();
+    expect(component.form.controls.imagemUrl.value).toBe('https://cdn.exemplo.test/outra.png');
+    expect(component.formActionsDisabled()).toBe(false);
+  });
+});
