@@ -1,14 +1,5 @@
 @use '@angular/material' as mat;
 
-// Cores antigas ainda lidas por eventos.scss e event-review.scss.
-// Saem na etapa de Eventos, quando esses arquivos passarem para os tokens.
-$brand-orange: #ff6b00;
-$brand-orange-dark: #e55a00;
-$brand-orange-light: #ff8c33;
-$brand-blue: #0ea5e9;
-$brand-blue-dark: #0369a1;
-$brand-blue-light: #38bdf8;
-
 // Hierarquia dos botões
 //
 // Principal: `mat-flat-button`, preenchido com o laranja da marca e texto
@@ -16,6 +7,8 @@ $brand-blue-light: #38bdf8;
 // Secundário: `mat-stroked-button`, linha fina e texto principal.
 // Cancelar: `.cancel-action-button`, só texto, em cor neutra.
 // Destrutivo: `.destructive-action-button`, vermelho, só para excluir e recusar.
+//   Preenchido (`mat-flat-button`) em diálogos; com contorno
+//   (`mat-stroked-button`) quando divide a tela com outras ações.
 //
 // `.primary-action-button`, `.secondary-action-button` e
 // `.success-action-button` vêm de antes e hoje são todos o botão principal.
@@ -64,6 +57,10 @@ $brand-blue-light: #38bdf8;
         filled-label-text-color: var(--app-on-destructive),
         filled-state-layer-color: var(--app-on-destructive),
         filled-ripple-color: color-mix(in srgb, var(--app-on-destructive) 16%, transparent),
+        outlined-outline-color: var(--mat-sys-error),
+        outlined-label-text-color: var(--mat-sys-error),
+        outlined-state-layer-color: var(--mat-sys-error),
+        outlined-ripple-color: color-mix(in srgb, var(--mat-sys-error) 12%, transparent),
       )
     );
   }

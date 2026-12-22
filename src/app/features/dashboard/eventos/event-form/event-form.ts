@@ -112,7 +112,7 @@ export class EventForm implements OnInit {
     this.roleService.permissions().canReviewEvents ? this.reviewStatuses : this.defaultStatuses,
   );
 
-  readonly pageTitle = computed(() => (this.isEdit ? 'Editar Evento' : 'Novo Evento'));
+  readonly pageTitle = computed(() => (this.isEdit ? 'Editar evento' : 'Novo evento'));
   readonly isParticipant = computed(() => this.roleService.role() === 'participante');
   readonly canChooseStatus = computed(() => !this.isParticipant());
   readonly formActionsDisabled = computed(
