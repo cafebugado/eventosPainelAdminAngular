@@ -87,9 +87,20 @@ export class Users implements OnInit {
   changeRole(user: UserRoleRead, role: Role, select: MatSelect): void {
     if (role === user.role) return;
 
+    // Com a lista fechada, a seta e a digitação trocam o valor a cada tecla. Em vez de
+    // perguntar a cada passo, volta ao valor real e abre a lista para a pessoa escolher.
+    if (!select.panelOpen) {
+      select.value = user.role;
+      // Depois de emitir a mudança, o próprio MatSelect fecha a lista: abre só depois disso.
+      queueMicrotask(() => select.open());
+      return;
+    }
+
     const name =
       [user.nome, user.sobrenome].filter(Boolean).join(' ') || user.email || user.user_id;
-    const note = PROMOTION_NOTES[role];
+    // `roles` vai da maior para a menor permissão.
+    const promoted = this.roles.indexOf(role) < this.roles.indexOf(user.role);
+    const note = promoted ? PROMOTION_NOTES[role] : undefined;
     const ref = this.dialog.open(ConfirmDialog, {
       data: {
         title: 'Mudar permissão',

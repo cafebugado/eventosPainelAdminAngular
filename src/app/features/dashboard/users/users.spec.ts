@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSelect, MatSelectChange } from '@angular/material/select';
+import { MatSelect } from '@angular/material/select';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
@@ -52,7 +52,7 @@ describe('Users', () => {
     let openDialog: ReturnType<typeof vi.fn>;
     let assign: ReturnType<typeof vi.spyOn>;
 
-    async function setup() {
+    async function setup(user: UserRoleRead = ANA) {
       TestBed.configureTestingModule({
         imports: [Users],
         providers: [
@@ -68,7 +68,7 @@ describe('Users', () => {
         ],
       });
       const roles = TestBed.inject(RoleService);
-      vi.spyOn(roles, 'getUsers').mockReturnValue(of([{ ...ANA }]));
+      vi.spyOn(roles, 'getUsers').mockReturnValue(of([{ ...user }]));
       assign = vi.spyOn(roles, 'assignUserRole');
       dialogClosed = new Subject();
       openDialog = vi.fn(() => ({ afterClosed: () => dialogClosed }));
@@ -88,8 +88,8 @@ describe('Users', () => {
     }
 
     function choose(select: MatSelect, role: Role) {
-      select.value = role;
-      select.selectionChange.emit(new MatSelectChange(select, role));
+      select.open();
+      select.options.find((option) => option.value === role)!._selectViaInteraction();
     }
 
     function confirmMessage(): ConfirmDialogData {
@@ -129,6 +129,31 @@ describe('Users', () => {
       choose(select, 'participante');
 
       expect(confirmMessage().message).not.toMatch(/passa a poder/);
+    });
+
+    it('rebaixar de Super Admin para Administrador não fala como promoção', async () => {
+      const { select } = await setup({ ...ANA, role: 'super_admin' });
+
+      choose(select, 'admin');
+
+      expect(confirmMessage().message).toContain('de Super Admin para Administrador');
+      expect(confirmMessage().message).not.toMatch(/passa a poder/);
+    });
+
+    it('com o seletor fechado, a seta abre a lista em vez de pedir confirmação a cada tecla', async () => {
+      const { fixture, select } = await setup();
+      const trigger = fixture.debugElement.query(By.directive(MatSelect))
+        .nativeElement as HTMLElement;
+
+      trigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: 40, bubbles: true }),
+      );
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(openDialog).not.toHaveBeenCalled();
+      expect(select.value).toBe('moderador');
+      expect(select.panelOpen).toBe(true);
     });
 
     it.each([
