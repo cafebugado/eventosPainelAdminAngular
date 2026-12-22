@@ -31,6 +31,7 @@ export const unsavedChangesGuard: CanDeactivateFn<PendingChanges> = (component) 
 export function warnBeforeUnload(event: BeforeUnloadEvent, component: PendingChanges): void {
   if (!component.hasUnsavedChanges()) return;
   event.preventDefault();
-  // Navegadores mais antigos só mostram o aviso com returnValue preenchido.
-  event.returnValue = '';
+  // Navegadores mais antigos só mostram o aviso com um texto não vazio em returnValue
+  // (o texto em si não aparece: o navegador usa a própria mensagem).
+  event.returnValue = 'Há alterações não salvas.';
 }
