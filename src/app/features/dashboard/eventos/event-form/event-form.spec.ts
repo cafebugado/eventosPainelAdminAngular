@@ -339,7 +339,8 @@ describe('EventForm (capa do evento)', () => {
     updated_at: '2026-12-01T10:00:00Z',
   } as unknown as EventoRead;
 
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  // Dá tempo de o FileReader do jsdom gerar a prévia.
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   const png = (name: string) => new File(['x'], name, { type: 'image/png' });
   /** O input de arquivo, como o navegador entrega no evento change. */
   const pick = (file: File) => ({ target: { files: [file], value: `C:\\fakepath\\${file.name}` } });
@@ -504,32 +505,58 @@ describe('EventForm (capa do evento)', () => {
     expect(component.formActionsDisabled()).toBe(true);
   });
 
-  it('remover a imagem antes de a prévia ficar pronta não traz o arquivo de volta', async () => {
-    const { component } = setup();
-    const reads = controlledReads();
+  /** A prévia do arquivo fica sendo gerada até o teste mandar terminar. */
+  function controlledPreviews() {
     const readers: { onload: (() => void) | null; result: string }[] = [];
     vi.stubGlobal(
       'FileReader',
       class {
         onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
         result = 'data:image/png;base64,eA==';
         readAsDataURL() {
           readers.push(this);
         }
       },
     );
+    return { finish: (i: number) => readers[i].onload?.() };
+  }
+
+  it('remover a imagem antes de a prévia ficar pronta não traz o arquivo de volta', async () => {
+    const { component } = setup();
+    const reads = controlledReads();
+    const previews = controlledPreviews();
 
     component.onImageFileSelected(pick(png('capa-nova.png')) as unknown as Event);
     reads.finish(0);
     await settle();
-    expect(component.imageProcessing()).toBe(false);
 
     component.onRemoveImage();
-    readers[0].onload?.();
+    previews.finish(0);
+    await settle();
 
     expect(component.imagePreview()).toBeNull();
     expect(component.selectedImageFile()).toBeUndefined();
     expect(component.imageRemoved()).toBe(true);
+  });
+
+  it('um arquivo inválido escolhido enquanto a prévia é gerada não deixa outro arquivo escolhido sem aparecer', async () => {
+    const { component } = setup();
+    const reads = controlledReads();
+    const previews = controlledPreviews();
+
+    component.onImageFileSelected(pick(png('capa-nova.png')) as unknown as Event);
+    reads.finish(0);
+    await settle();
+    component.onImageFileSelected(
+      pick(new File(['x'], 'notas.pdf', { type: 'application/pdf' })) as unknown as Event,
+    );
+    previews.finish(0);
+    await settle();
+
+    expect(component.selectedImageFile()).toBeUndefined();
+    expect(component.form.controls.imagemUrl.value).toBe(CAPA);
+    expect(component.imagePreview()).toBe(CAPA);
   });
 
   it('digitar uma URL durante o processamento cancela o arquivo em andamento', async () => {

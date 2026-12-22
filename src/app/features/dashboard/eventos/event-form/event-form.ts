@@ -463,17 +463,14 @@ export class EventForm implements OnInit {
     this.updateFormActionsState();
 
     resizeImageFile(file)
-      .then((resized) => {
+      .then(async (resized) => ({ resized, preview: await readAsDataUrl(resized) }))
+      .then(({ resized, preview }) => {
         if (selection !== this.imageSelection) return;
+        // Arquivo e prévia entram juntos: nada fica escolhido sem aparecer na tela.
         this.form.controls.imagemUrl.setValue('');
         this.imageRemoved.set(false);
         this.selectedImageFile.set(resized);
-
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (selection === this.imageSelection) this.imagePreview.set(reader.result as string);
-        };
-        reader.readAsDataURL(resized);
+        this.imagePreview.set(preview);
       })
       .catch(() => {
         if (selection !== this.imageSelection) return;
@@ -489,7 +486,7 @@ export class EventForm implements OnInit {
   }
 
   /**
-   * Descarta o arquivo em andamento, inclusive a prévia que ainda vai chegar:
+   * Descarta o arquivo em andamento, que ainda não foi aplicado:
    * a escolha seguinte (URL, remoção ou outro arquivo) vale.
    */
   private cancelImageProcessing(): void {
@@ -743,4 +740,13 @@ export class EventForm implements OnInit {
     const { imagem: _imagem, ...fields } = formData;
     return JSON.stringify(fields);
   }
+}
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 }
