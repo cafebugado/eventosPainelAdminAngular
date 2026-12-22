@@ -5,7 +5,8 @@ import * as Sentry from '@sentry/angular';
 import { catchError, throwError } from 'rxjs';
 import { NotificationService } from '../../shared/services/notification.service';
 import { formatApiErrorDetail } from '../http/api-error-message';
-import { SKIP_ERROR_NOTIFICATION } from '../http/error-notification.context';
+import { environment } from '../../../environments/environment';
+import { IS_CREDENTIAL_ERROR, SKIP_ERROR_NOTIFICATION } from '../http/error-notification.context';
 import { AuthService } from '../services/auth.service';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
@@ -16,7 +17,15 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error) => {
-      if (error.status === 401 && !skipNotification) {
+      // Sessão expirada: 401 da nossa API, com alguém logado, que não seja erro
+      // de credencial. Vale mesmo quando a tela pediu para não notificar.
+      const sessionExpired =
+        error.status === 401 &&
+        req.url.startsWith(environment.apiUrl) &&
+        auth.isAuthenticated() &&
+        !req.context.get(IS_CREDENTIAL_ERROR)(error?.error?.detail);
+
+      if (sessionExpired) {
         auth.signOut().subscribe();
         router.navigate(['/admin']);
         notification.showNotification('Sessão expirada. Faça login novamente.', 'error');

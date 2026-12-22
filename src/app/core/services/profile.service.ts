@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { withRetry } from '../http/api-client';
 import { UserProfileRead, UserProfileUpsert } from '../models/user.model';
+import { SessionDataService } from './session-data.service';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
@@ -12,6 +13,10 @@ export class ProfileService {
 
   readonly profile = signal<UserProfileRead | null>(null);
   readonly loading = signal(false);
+
+  constructor() {
+    inject(SessionDataService).register(() => this.profile.set(null));
+  }
 
   getMyProfile(): Observable<UserProfileRead> {
     this.loading.set(true);

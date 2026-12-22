@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { withRetry } from '../http/api-client';
 import { CommunityCreate, CommunityRead, CommunityUpdate } from '../models/community.model';
+import { SessionDataService } from './session-data.service';
 
 @Injectable({ providedIn: 'root' })
 export class CommunityService {
@@ -12,6 +13,10 @@ export class CommunityService {
 
   readonly communities = signal<CommunityRead[]>([]);
   readonly loading = signal(false);
+
+  constructor() {
+    inject(SessionDataService).register(() => this.communities.set([]));
+  }
 
   getCommunities(): Observable<CommunityRead[]> {
     this.loading.set(true);

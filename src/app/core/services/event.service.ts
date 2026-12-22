@@ -15,6 +15,7 @@ import {
   EventoUpdate,
   EventoWithTags,
 } from '../models/evento.model';
+import { SessionDataService } from './session-data.service';
 
 @Injectable({ providedIn: 'root' })
 export class EventService {
@@ -27,6 +28,16 @@ export class EventService {
   readonly loading = signal(false);
   private readonly eventPageCache = new Map<string, EventoPage>();
   private loadedAllEvents = false;
+
+  constructor() {
+    inject(SessionDataService).register(() => {
+      this.events.set([]);
+      this.pagedEvents.set([]);
+      this.eventsTotal.set(0);
+      this.loadedAllEvents = false;
+      this.clearEventPageCache();
+    });
+  }
 
   getEvents(): Observable<EventoRead[]> {
     this.loading.set(true);

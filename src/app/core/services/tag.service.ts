@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { withRetry } from '../http/api-client';
 import { EventTagsMap, SetEventTagsRequest, TagCreate, TagRead, TagUpdate } from '../models/tag.model';
+import { SessionDataService } from './session-data.service';
 
 @Injectable({ providedIn: 'root' })
 export class TagService {
@@ -12,6 +13,10 @@ export class TagService {
 
   readonly tags = signal<TagRead[]>([]);
   readonly loading = signal(false);
+
+  constructor() {
+    inject(SessionDataService).register(() => this.tags.set([]));
+  }
 
   getTags(): Observable<TagRead[]> {
     this.loading.set(true);
