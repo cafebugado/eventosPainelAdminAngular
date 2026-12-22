@@ -1,11 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNativeDateAdapter } from '@angular/material/core';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { SKIP_ERROR_NOTIFICATION } from '../../../../core/http/error-notification.context';
+import { EventoRead } from '../../../../core/models/evento.model';
+import { TagRead } from '../../../../core/models/tag.model';
 import { EventService } from '../../../../core/services/event.service';
 import { TagService } from '../../../../core/services/tag.service';
+import { NotificationService } from '../../../../shared/services/notification.service';
 import { EventForm } from './event-form';
 
 describe('EventForm (edição)', () => {
@@ -37,5 +41,160 @@ describe('EventForm (edição)', () => {
 
     el.querySelector<HTMLButtonElement>('app-load-error button')!.click();
     expect(load).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('EventForm (salvar)', () => {
+  const FUTURE = '10/01/2099';
+  const EVENT = {
+    id: 'e-1',
+    slug: 'meetup-angular',
+    nome: 'Meetup Angular',
+    descricao: null,
+    data_evento: FUTURE,
+    horario: '19:00',
+    dia_semana: 'Sábado',
+    periodo: 'Noturno',
+    link: 'https://exemplo.test/meetup',
+    imagem: 'https://cdn.exemplo.test/capa.png',
+    modalidade: 'Online',
+    endereco: null,
+    cidade: null,
+    estado: null,
+    status: 'publicado',
+    created_at: '2026-12-01T10:00:00Z',
+    updated_at: '2026-12-01T10:00:00Z',
+  } as unknown as EventoRead;
+
+  function setup(slug?: string) {
+    TestBed.configureTestingModule({
+      imports: [EventForm],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideNativeDateAdapter(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap(slug ? { slug } : {}) } },
+        },
+      ],
+    });
+    const events = TestBed.inject(EventService);
+    const tags = TestBed.inject(TagService);
+    const spies = {
+      exists: vi.spyOn(events, 'eventNameExists').mockReturnValue(of(false)),
+      create: vi.spyOn(events, 'createEvent').mockReturnValue(of(EVENT)),
+      update: vi.spyOn(events, 'updateEvent').mockReturnValue(of(EVENT)),
+      deleteImage: vi
+        .spyOn(events, 'deleteEventImage')
+        .mockReturnValue(of({ ...EVENT, imagem: null })),
+      upload: vi.spyOn(events, 'uploadEventImage').mockReturnValue(of(EVENT)),
+      setTags: vi.spyOn(tags, 'setEventTags').mockReturnValue(of([])),
+      notify: vi.spyOn(TestBed.inject(NotificationService), 'showNotification'),
+      navigate: vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true),
+    };
+    vi.spyOn(tags, 'getTags').mockReturnValue(of([]));
+    vi.spyOn(events, 'getEventBySlugOrId').mockReturnValue(of({ ...EVENT, tags: [] }));
+    vi.spyOn(tags, 'getEventTags').mockReturnValue(of([{ id: 't1', nome: 'Angular' } as TagRead]));
+    const fixture = TestBed.createComponent(EventForm);
+    fixture.detectChanges();
+    return { component: fixture.componentInstance, spies };
+  }
+
+  function fillNewEvent(component: EventForm) {
+    component.form.patchValue({
+      nome: 'Meetup Angular',
+      data_evento: new Date(2099, 0, 10),
+      horario: '19:00',
+      link: 'https://exemplo.test/meetup',
+    });
+    component.selectedTagIds.set(['t1']);
+  }
+
+  it('criação parcial: a nova tentativa completa o mesmo evento e não cria outro', () => {
+    const { component, spies } = setup();
+    fillNewEvent(component);
+    spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
+
+    component.onSubmit();
+
+    expect(spies.create).toHaveBeenCalledTimes(1);
+    expect(spies.navigate).not.toHaveBeenCalled();
+    expect(spies.notify).toHaveBeenCalledTimes(1);
+    expect(spies.notify.mock.calls[0][0]).toMatch(
+      /Evento criado, mas não foi possível salvar as tags/,
+    );
+
+    component.onSubmit();
+
+    expect(spies.create).toHaveBeenCalledTimes(1);
+    expect(spies.update).not.toHaveBeenCalled();
+    expect(spies.setTags).toHaveBeenCalledTimes(2);
+    expect(spies.setTags).toHaveBeenLastCalledWith('e-1', ['t1']);
+    expect(spies.navigate).toHaveBeenCalledWith(['/admin/dashboard/eventos']);
+  });
+
+  it('se a atualização falha, a imagem removida não é apagada', () => {
+    const { component, spies } = setup('meetup-angular');
+    spies.update.mockReturnValue(throwError(() => ({ status: 500, error: {} })));
+
+    component.onRemoveImage();
+    component.onSubmit();
+
+    expect(spies.update).toHaveBeenCalledTimes(1);
+    expect(spies.deleteImage).not.toHaveBeenCalled();
+  });
+
+  it('remove a imagem só depois de atualizar, sem mandar imagem no payload', () => {
+    const { component, spies } = setup('meetup-angular');
+
+    component.onRemoveImage();
+    component.onSubmit();
+
+    expect(spies.update).toHaveBeenCalledTimes(1);
+    expect(spies.update.mock.calls[0][1]).not.toHaveProperty('imagem');
+    expect(spies.deleteImage).toHaveBeenCalledWith('e-1');
+    expect(spies.update.mock.invocationCallOrder[0]).toBeLessThan(
+      spies.deleteImage.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('mostra o motivo da API em uma única notificação', () => {
+    const { component, spies } = setup();
+    fillNewEvent(component);
+    spies.create.mockReturnValue(
+      throwError(() => ({
+        status: 403,
+        error: { detail: 'Permissao insuficiente para esta acao' },
+      })),
+    );
+
+    component.onSubmit();
+
+    expect(spies.notify).toHaveBeenCalledTimes(1);
+    expect(spies.notify).toHaveBeenCalledWith('Permissao insuficiente para esta acao', 'error');
+  });
+
+  it('as chamadas de tags e imagem não geram o aviso genérico do interceptor', () => {
+    setup();
+    const http = TestBed.inject(HttpTestingController);
+    const events = TestBed.inject(EventService);
+    const tags = TestBed.inject(TagService);
+    vi.mocked(tags.setEventTags).mockRestore();
+    vi.mocked(events.uploadEventImage).mockRestore();
+    vi.mocked(events.deleteEventImage).mockRestore();
+
+    tags.setEventTags('e-1', ['t1']).subscribe({ error: () => undefined });
+    events
+      .uploadEventImage('e-1', new File(['x'], 'capa.png'))
+      .subscribe({ error: () => undefined });
+    events.deleteEventImage('e-1').subscribe({ error: () => undefined });
+
+    const requests = http.match(() => true).filter((r) => /\/(tags|image)$/.test(r.request.url));
+    expect(requests).toHaveLength(3);
+    for (const req of requests) {
+      expect(req.request.context.get(SKIP_ERROR_NOTIFICATION)).toBe(true);
+    }
   });
 });

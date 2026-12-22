@@ -248,14 +248,19 @@ export class EventService {
   uploadEventImage(eventId: string, file: File): Observable<EventoRead> {
     const formData = new FormData();
     formData.append('file', file);
+    // Imagem só é enviada pelo formulário de evento, que explica a falha.
     return this.http
-      .post<EventoRead>(`${this.baseUrl}/events/${eventId}/image`, formData)
+      .post<EventoRead>(`${this.baseUrl}/events/${eventId}/image`, formData, {
+        context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true),
+      })
       .pipe(tap((event) => this.upsertLocal(event)));
   }
 
   deleteEventImage(eventId: string): Observable<EventoRead> {
     return this.http
-      .delete<EventoRead>(`${this.baseUrl}/events/${eventId}/image`)
+      .delete<EventoRead>(`${this.baseUrl}/events/${eventId}/image`, {
+        context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true),
+      })
       .pipe(tap((event) => this.upsertLocal(event)));
   }
 

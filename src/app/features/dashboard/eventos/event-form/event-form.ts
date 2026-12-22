@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, finalize, forkJoin, of, switchMap } from 'rxjs';
+import { EMPTY, Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -23,7 +23,13 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../../../../core/services/auth.service';
-import { EventoStatus, EventoWithTags } from '../../../../core/models/evento.model';
+import { formatApiErrorDetail } from '../../../../core/http/api-error-message';
+import {
+  EventoRead,
+  EventoStatus,
+  EventoUpdate,
+  EventoWithTags,
+} from '../../../../core/models/evento.model';
 import { TagRead } from '../../../../core/models/tag.model';
 import { EventService } from '../../../../core/services/event.service';
 import { RoleService } from '../../../../core/services/role.service';
@@ -43,6 +49,19 @@ import { resizeImageFile } from '../../../../shared/utils/image-resize.util';
 import { generateSlug } from '../../../../shared/utils/slug.util';
 import { validateURL } from '../../../../shared/utils/url-validators.util';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
+
+type SaveStep = 'tags' | 'image' | 'imageRemoval';
+
+interface SaveStepFailure {
+  step: SaveStep;
+  error: unknown;
+}
+
+const SAVE_STEP_LABELS: Record<SaveStep, string> = {
+  tags: 'salvar as tags',
+  image: 'enviar a imagem',
+  imageRemoval: 'remover a imagem',
+};
 
 @Component({
   selector: 'app-event-form',
@@ -98,6 +117,13 @@ export class EventForm implements OnInit {
   readonly hasCreateInformation = signal(false);
   readonly hasEditChanges = signal(false);
   readonly duplicateNameBlocked = signal(false);
+
+  /**
+   * Evento criado nesta tela cujo salvamento ficou incompleto (tags ou imagem).
+   * A próxima tentativa completa este mesmo evento em vez de criar outro.
+   */
+  private createdEvent?: EventoRead;
+  private createdFieldsKey = '';
 
   readonly periodos = ['Matinal', 'Diurno', 'Vespertino', 'Noturno'] as const;
   readonly modalidades = ['Online', 'Presencial'] as const;
@@ -500,21 +526,28 @@ export class EventForm implements OnInit {
     const formData = this.buildPayload();
     const tagIds = this.selectedTagIds();
     const imageFile = this.selectedImageFile();
-    const shouldDeleteImage = this.imageRemoved() && !!this.eventId && !imageFile;
+    const created = this.createdEvent;
     const eventId = this.eventId;
+    const shouldDeleteImage = this.imageRemoved() && !!eventId && !imageFile;
 
     // Participante nao decide o status do evento: o backend define a transicao
     // (ex.: reenvio apos recusa) a partir do status atual, entao o campo nem e enviado.
     const { status: _status, ...updatePayload } = formData;
-    const updateData = this.isParticipant() ? updatePayload : formData;
+    const updateData: EventoUpdate = this.isParticipant() ? updatePayload : { ...formData };
+    // A imagem removida sai pelo endpoint próprio, depois da atualização. Mandar
+    // `imagem: null` antes faria o backend esquecer o arquivo sem apagá-lo, e uma
+    // falha na atualização deixaria o evento sem imagem.
+    if (shouldDeleteImage) delete updateData.imagem;
 
-    const save$ = eventId
-      ? shouldDeleteImage
-        ? this.eventService
-            .deleteEventImage(eventId)
-            .pipe(switchMap(() => this.eventService.updateEvent(eventId, updateData)))
-        : this.eventService.updateEvent(eventId, updateData)
-      : this.eventService.createEvent(formData);
+    // Depois de uma criação incompleta, completa o mesmo evento; só atualiza os
+    // campos se a pessoa mudou algo depois da criação.
+    const save$ = created
+      ? this.fieldsKey(formData) === this.createdFieldsKey
+        ? of(created)
+        : this.eventService.updateEvent(created.id, updateData)
+      : eventId
+        ? this.eventService.updateEvent(eventId, updateData)
+        : this.eventService.createEvent(formData);
 
     this.saving.set(true);
 
@@ -531,10 +564,12 @@ export class EventForm implements OnInit {
             switchMap((saved) =>
               forkJoin({
                 saved: of(saved),
-                tags: this.tagService.setEventTags(saved.id, tagIds),
+                tags: this.step('tags', this.tagService.setEventTags(saved.id, tagIds)),
                 image: imageFile
-                  ? this.eventService.uploadEventImage(saved.id, imageFile)
-                  : of(null),
+                  ? this.step('image', this.eventService.uploadEventImage(saved.id, imageFile))
+                  : shouldDeleteImage
+                    ? this.step('imageRemoval', this.eventService.deleteEventImage(saved.id))
+                    : of({ value: null, failure: null }),
               }),
             ),
           );
@@ -542,8 +577,13 @@ export class EventForm implements OnInit {
         finalize(() => this.saving.set(false)),
       )
       .subscribe({
-        next: ({ saved, image }) => {
-          this.eventService.upsertLocal(image ?? saved);
+        next: ({ saved, tags, image }) => {
+          const failures = [tags.failure, image.failure].filter((f): f is SaveStepFailure => !!f);
+          if (failures.length) {
+            this.handlePartialSave(saved, formData, image.value, failures);
+            return;
+          }
+
           this.notification.showNotification(
             this.isEdit
               ? this.isParticipant() && saved.status === 'em_analise'
@@ -561,9 +601,63 @@ export class EventForm implements OnInit {
             this.setDuplicateNameError();
             return;
           }
+          // Sessão expirada já é avisada pelo interceptor, que também desloga.
+          if (error?.status === 401) return;
 
-          this.notification.showNotification('Erro ao salvar evento', 'error');
+          this.notification.showNotification(
+            formatApiErrorDetail(error?.error?.detail, 'Erro ao salvar evento'),
+            'error',
+          );
         },
       });
+  }
+
+  /** Executa uma etapa depois de salvar o evento sem interromper as outras. */
+  private step<T>(
+    name: SaveStep,
+    source: Observable<T>,
+  ): Observable<{ value: T | null; failure: SaveStepFailure | null }> {
+    return source.pipe(
+      map((value) => ({ value, failure: null })),
+      catchError((error) => of({ value: null, failure: { step: name, error } })),
+    );
+  }
+
+  /** O evento foi salvo, mas tags ou imagem não: explica o que faltou e mantém a tela. */
+  private handlePartialSave(
+    saved: EventoRead,
+    formData: ReturnType<EventForm['buildPayload']>,
+    image: EventoRead | null,
+    failures: SaveStepFailure[],
+  ): void {
+    if (!this.isEdit) {
+      this.createdEvent = image ?? saved;
+      this.eventId = saved.id;
+      this.createdFieldsKey = this.fieldsKey(formData);
+    }
+
+    // A etapa de imagem que deu certo não se repete na próxima tentativa.
+    if (image && this.selectedImageFile()) {
+      this.form.controls.imagemUrl.setValue(image.imagem ?? '');
+    } else if (image && this.imageRemoved()) {
+      this.imageRemoved.set(false);
+    }
+
+    const missing = failures.map((f) => SAVE_STEP_LABELS[f.step]).join(' e ');
+    const detail = failures
+      .map((f) => (f.error as { error?: { detail?: unknown } })?.error?.detail)
+      .find((d) => d !== undefined);
+    const reason = formatApiErrorDetail(detail, '').replace(/\.$/, '');
+    const what = this.isEdit ? 'Evento atualizado' : 'Evento criado';
+    this.notification.showNotification(
+      `${what}, mas não foi possível ${missing}.${reason ? ` ${reason}.` : ''} Salve de novo para concluir.`,
+      'error',
+    );
+  }
+
+  /** Campos do evento, sem a imagem, para saber se mudaram depois da criação. */
+  private fieldsKey(formData: ReturnType<EventForm['buildPayload']>): string {
+    const { imagem: _imagem, ...fields } = formData;
+    return JSON.stringify(fields);
   }
 }
