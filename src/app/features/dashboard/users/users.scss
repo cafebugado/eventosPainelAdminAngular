@@ -10,18 +10,7 @@
 }
 
 .users-table {
-  width: 100%;
-  overflow: hidden;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--app-radius-card);
-
-  @include mat.table-overrides(
-    (
-      background-color: var(--mat-sys-surface-container-low),
-      header-headline-color: var(--mat-sys-on-surface-variant),
-      row-item-outline-color: var(--mat-sys-outline-variant),
-    )
-  );
+  @include page.data-table;
 }
 
 // "Você": marca a própria linha, sem cor de destaque.

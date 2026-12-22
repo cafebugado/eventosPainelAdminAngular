@@ -8,11 +8,11 @@
   </div>
 } @else {
   <div class="settings-grid">
-    <mat-card>
+    <mat-card appearance="outlined" class="settings-card">
       <mat-card-header>
-        <mat-card-title>Dados Pessoais</mat-card-title>
+        <mat-card-title>Dados pessoais</mat-card-title>
         @if (!editingPersonal()) {
-          <button mat-icon-button (click)="editPersonal()" aria-label="Editar dados pessoais">
+          <button mat-icon-button class="item-action" (click)="editPersonal()" aria-label="Editar dados pessoais">
             <mat-icon>edit</mat-icon>
           </button>
         }
@@ -73,11 +73,11 @@
       }
     </mat-card>
 
-    <mat-card>
+    <mat-card appearance="outlined" class="settings-card">
       <mat-card-header>
-        <mat-card-title>Dados Profissionais</mat-card-title>
+        <mat-card-title>Dados profissionais</mat-card-title>
         @if (!editingProfessional()) {
-          <button mat-icon-button (click)="editProfessional()" aria-label="Editar dados profissionais">
+          <button mat-icon-button class="item-action" (click)="editProfessional()" aria-label="Editar dados profissionais">
             <mat-icon>edit</mat-icon>
           </button>
         }
@@ -138,7 +138,7 @@
       }
     </mat-card>
 
-    <mat-card>
+    <mat-card appearance="outlined" class="settings-card">
       <mat-card-header>
         <mat-card-title>Segurança</mat-card-title>
       </mat-card-header>

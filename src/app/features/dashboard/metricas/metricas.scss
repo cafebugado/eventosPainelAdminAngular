@@ -1,107 +1,111 @@
 @use '../../../shared/styles/page' as page;
 
+// Cores dos gráficos. O Chart.js lê estes valores com getComputedStyle, então
+// eles precisam ser cores prontas (sem light-dark()). O laranja abre a série
+// principal; as outras ficam em tons da mesma bancada, sem vermelho nem verde,
+// que no painel significam erro e sucesso.
 :host {
-  --chart-series-1: #2a78d6;
-  --chart-series-2: #008300;
-  --chart-series-3: #e87ba4;
-  --chart-series-4: #eda100;
-  --chart-series-5: #1baf7a;
-  --chart-series-6: #eb6834;
-  --chart-series-7: #4a3aa7;
-  --chart-series-8: #e34948;
-  --chart-grid: #e1e0d9;
-  --chart-axis: #898781;
-  --chart-surface: var(--mat-sys-surface, #fcfcfb);
+  --chart-series-1: #d95a00;
+  --chart-series-2: #3b6e8f;
+  --chart-series-3: #0f766e;
+  --chart-series-4: #a16207;
+  --chart-series-5: #78716c;
+  --chart-series-6: #9a4f3c;
+  --chart-series-7: #5f7a6a;
+  --chart-series-8: #b8a58c;
+  --chart-neutral: #a8a29e;
+  --chart-grid: #e8e6e3;
+  --chart-axis: #78716c;
+  --chart-surface: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :host:where(:not([data-theme='light'])) {
-    --chart-series-1: #3987e5;
-    --chart-series-2: #008300;
-    --chart-series-3: #d55181;
-    --chart-series-4: #c98500;
-    --chart-series-5: #199e70;
-    --chart-series-6: #d95926;
-    --chart-series-7: #9085e9;
-    --chart-series-8: #e66767;
-    --chart-grid: #2c2c2a;
-    --chart-axis: #898781;
-  }
-}
-
-:host-context([data-theme='dark']) {
-  --chart-series-1: #3987e5;
-  --chart-series-2: #008300;
-  --chart-series-3: #d55181;
-  --chart-series-4: #c98500;
-  --chart-series-5: #199e70;
-  --chart-series-6: #d95926;
-  --chart-series-7: #9085e9;
-  --chart-series-8: #e66767;
-  --chart-grid: #2c2c2a;
-  --chart-axis: #898781;
+:host-context(.dark-theme) {
+  --chart-series-1: #ff7a1a;
+  --chart-series-2: #6a9cc0;
+  --chart-series-3: #2fa597;
+  --chart-series-4: #d39a2b;
+  --chart-series-5: #a8a29e;
+  --chart-series-6: #c9765f;
+  --chart-series-7: #8aa898;
+  --chart-series-8: #d6c4a8;
+  --chart-neutral: #57534e;
+  --chart-grid: #2e2c29;
+  --chart-axis: #8a847d;
+  --chart-surface: #1c1b19;
 }
 
 .page-header {
   @include page.page-header;
-
-  h1 {
-    margin: 0;
-    font: var(--mat-sys-headline-small);
-  }
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.stat-card {
-  mat-card-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    text-align: center;
-  }
-}
-
-.stat-value {
-  font: var(--mat-sys-headline-medium);
-  font-weight: 600;
-}
-
-.stat-label {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
 }
 
 .loading-container {
   @include page.loading-container;
 }
 
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.stat-card,
+.chart-card {
+  @include page.outlined-card;
+}
+
+.stat-card mat-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px;
+}
+
+.stat-label {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.stat-value {
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-headline-medium);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 .charts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }
 
 .chart-card {
+  mat-card-header {
+    padding: 20px 20px 0;
+  }
+
+  mat-card-title {
+    font: var(--mat-sys-title-small);
+  }
+
   mat-card-content {
     position: relative;
     height: 280px;
+    padding: 16px 20px 20px;
   }
 
   &--wide {
     grid-column: 1 / -1;
+
+    mat-card-content {
+      height: 320px;
+    }
   }
 
   &__content--with-legend {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
   }
 
   &__canvas-wrap {
@@ -113,7 +117,7 @@
 
 .chart-legend {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 16px;
   margin: 0;
   padding: 0;
@@ -122,16 +126,16 @@
   &__item {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
-    font: var(--mat-sys-body-small);
     color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-small);
   }
 
   &__swatch {
     flex: none;
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
   }
 
@@ -144,7 +148,8 @@
   &__percent {
     flex: none;
     margin-left: auto;
-    font-weight: 600;
     color: var(--mat-sys-on-surface);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 }

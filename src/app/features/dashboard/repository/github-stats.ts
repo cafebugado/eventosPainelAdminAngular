@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import { inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -36,7 +35,6 @@ const REPOS: { repo: string; label: string }[] = [
     DatePipe,
     MatButtonModule,
     MatCardModule,
-    MatChipsModule,
     MatIconModule,
     MatProgressSpinnerModule,
     MatTabsModule,

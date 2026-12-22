@@ -31,6 +31,22 @@
 
 // Card de item (`mat-card appearance="outlined"`): superfície elevada com
 // linha fina e raio de card.
+// Tabela de dados: linha fina em volta, cabeçalho em texto secundário.
+@mixin data-table {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-card);
+
+  @include mat.table-overrides(
+    (
+      background-color: var(--mat-sys-surface-container-low),
+      header-headline-color: var(--mat-sys-on-surface-variant),
+      row-item-outline-color: var(--mat-sys-outline-variant),
+    )
+  );
+}
+
 @mixin outlined-card {
   @include mat.card-overrides(
     (

@@ -2,11 +2,6 @@
 
 .page-header {
   @include page.page-header;
-
-  h1 {
-    margin: 0;
-    font: var(--mat-sys-headline-small);
-  }
 }
 
 .loading-container {
@@ -16,17 +11,25 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .filter-field {
-  min-width: 160px;
   flex: 1;
+  min-width: 160px;
 }
 
 .audit-table {
-  width: 100%;
+  @include page.data-table;
+
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.item-action {
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .empty-message {
