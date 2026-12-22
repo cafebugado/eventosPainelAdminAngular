@@ -9,8 +9,6 @@ import { AuthService } from '../services/auth.service';
 import { errorInterceptor } from './error.interceptor';
 import * as Sentry from '@sentry/angular';
 
-vi.mock('@sentry/angular', () => ({ captureException: vi.fn() }));
-
 describe('errorInterceptor', () => {
   let http: HttpClient;
   let httpMock: HttpTestingController;
@@ -67,10 +65,13 @@ describe('errorInterceptor', () => {
   });
 
   it('registra 5xx no Sentry mesmo quando a tela trata a mensagem', () => {
-    vi.mocked(Sentry.captureException).mockClear();
+    // Observa o escopo global do Sentry em vez de mockar o módulo: o bundle de
+    // testes pode ter mais de uma cópia do pacote, e o escopo é o mesmo para todas.
+    const capture = vi.spyOn(Sentry.getCurrentScope(), 'captureException');
     failWith({ detail: 'x' }, 500, 'Internal Server Error', new HttpContext().set(SKIP_ERROR_NOTIFICATION, true));
 
-    expect(Sentry.captureException).toHaveBeenCalled();
+    expect(capture).toHaveBeenCalled();
+    capture.mockRestore();
     expect(showNotification).not.toHaveBeenCalled();
   });
 });
