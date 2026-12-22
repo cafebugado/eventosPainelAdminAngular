@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { GithubCommit, RepoStats } from '../../../core/models/github.model';
 import { GithubService } from '../../../core/services/github.service';
 import { GithubStats } from './github-stats';
@@ -51,5 +51,22 @@ describe('GithubStats', () => {
     expect(el.textContent).not.toContain('Nenhum commit encontrado');
     expect(el.querySelectorAll('app-load-error')).toHaveLength(1);
     expect(el.textContent).toContain('Estrelas');
+  });
+
+  it('atualizar no meio do carregamento ignora a rodada anterior', () => {
+    const slowCommits = new Subject<never>();
+    const fixture = setup({ commits: slowCommits });
+    const component = fixture.componentInstance;
+    const service = TestBed.inject(GithubService);
+    vi.mocked(service.getRecentCommits).mockReturnValue(of([COMMIT]));
+
+    component.refreshPanel(0);
+    slowCommits.error({ status: 502 });
+    fixture.detectChanges();
+
+    const panel = component.panels()[0];
+    expect(panel.failed).toEqual([]);
+    expect(panel.loading).toBe(false);
+    expect(panel.commits).toEqual([COMMIT]);
   });
 });

@@ -6,7 +6,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
-import { Observable, finalize } from 'rxjs';
+import { Observable, Subscription, finalize } from 'rxjs';
 import {
   ContributorInfo,
   GithubCommit,
@@ -65,6 +65,9 @@ export class GithubStats implements OnInit {
     })),
   );
 
+  // Uma rodada por painel: atualizar cancela a anterior e ignora o que ela ainda devolver.
+  private readonly rounds = new Map<number, Subscription>();
+
   ngOnInit(): void {
     this.refreshAll();
   }
@@ -75,6 +78,11 @@ export class GithubStats implements OnInit {
 
   refreshPanel(index: number): void {
     const { repo } = this.panels()[index];
+    const round = new Subscription();
+    const previous = this.rounds.get(index);
+    this.rounds.set(index, round);
+    previous?.unsubscribe();
+    const current = () => this.rounds.get(index) === round;
     this.updatePanel(index, { loading: true, failed: [] });
 
     // O painel sai do carregamento quando as quatro chamadas terminam, com sucesso ou não.
@@ -83,19 +91,24 @@ export class GithubStats implements OnInit {
       source
         .pipe(
           finalize(() => {
-            if (--pending === 0) this.updatePanel(index, { loading: false });
+            if (--pending === 0 && current()) this.updatePanel(index, { loading: false });
           }),
         )
         .subscribe({
-          next: (value) => this.updatePanel(index, { [section]: value }),
-          error: () =>
-            this.updatePanel(index, { failed: [...this.panels()[index].failed, section] }),
+          next: (value) => {
+            if (current()) this.updatePanel(index, { [section]: value });
+          },
+          error: () => {
+            if (current()) {
+              this.updatePanel(index, { failed: [...this.panels()[index].failed, section] });
+            }
+          },
         });
 
-    load('stats', this.githubService.getRepoStats(repo));
-    load('commits', this.githubService.getRecentCommits(repo));
-    load('prs', this.githubService.getRecentPRs(repo));
-    load('contributors', this.githubService.getTopContributors(repo));
+    round.add(load('stats', this.githubService.getRepoStats(repo)));
+    round.add(load('commits', this.githubService.getRecentCommits(repo)));
+    round.add(load('prs', this.githubService.getRecentPRs(repo)));
+    round.add(load('contributors', this.githubService.getTopContributors(repo)));
   }
 
   private updatePanel(index: number, partial: Partial<RepoPanelState>): void {
