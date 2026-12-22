@@ -115,6 +115,8 @@ describe('EventForm (salvar)', () => {
   it('criação parcial: a nova tentativa completa o mesmo evento e não cria outro', () => {
     const { component, spies } = setup();
     fillNewEvent(component);
+    // A API devolve o evento com a imagem que recebeu: aqui, nenhuma.
+    spies.create.mockReturnValue(of({ ...EVENT, imagem: null }));
     spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
 
     component.onSubmit();
@@ -133,6 +135,35 @@ describe('EventForm (salvar)', () => {
     expect(spies.setTags).toHaveBeenCalledTimes(2);
     expect(spies.setTags).toHaveBeenLastCalledWith('e-1', ['t1']);
     expect(spies.navigate).toHaveBeenCalledWith(['/admin/dashboard/eventos']);
+  });
+
+  it('criação parcial: uma URL de imagem trocada depois é salva na nova tentativa', () => {
+    const { component, spies } = setup();
+    fillNewEvent(component);
+    component.form.controls.imagemUrl.setValue('https://cdn.exemplo.test/a.png');
+    spies.create.mockReturnValue(of({ ...EVENT, imagem: 'https://cdn.exemplo.test/a.png' }));
+    spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
+    component.onSubmit();
+
+    component.form.controls.imagemUrl.setValue('https://cdn.exemplo.test/b.png');
+    component.onSubmit();
+
+    expect(spies.create).toHaveBeenCalledTimes(1);
+    expect(spies.update).toHaveBeenCalledTimes(1);
+    expect(spies.update.mock.calls[0][1]).toMatchObject({
+      imagem: 'https://cdn.exemplo.test/b.png',
+    });
+  });
+
+  it('sessão expirada nas tags não mostra o aviso de salvamento parcial', () => {
+    const { component, spies } = setup();
+    fillNewEvent(component);
+    spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 401, error: {} })));
+
+    component.onSubmit();
+
+    expect(spies.notify).not.toHaveBeenCalled();
+    expect(spies.navigate).not.toHaveBeenCalled();
   });
 
   it('se a atualização falha, a imagem removida não é apagada', () => {

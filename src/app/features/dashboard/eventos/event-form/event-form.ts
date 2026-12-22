@@ -11,7 +11,17 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  finalize,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  throwError,
+} from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -541,8 +551,12 @@ export class EventForm implements OnInit {
 
     // Depois de uma criação incompleta, completa o mesmo evento; só atualiza os
     // campos se a pessoa mudou algo depois da criação.
+    const createdChanged =
+      !!created &&
+      (this.fieldsKey(formData) !== this.createdFieldsKey ||
+        (!imageFile && !shouldDeleteImage && formData.imagem !== (created.imagem ?? null)));
     const save$ = created
-      ? this.fieldsKey(formData) === this.createdFieldsKey
+      ? !createdChanged
         ? of(created)
         : this.eventService.updateEvent(created.id, updateData)
       : eventId
@@ -619,7 +633,12 @@ export class EventForm implements OnInit {
   ): Observable<{ value: T | null; failure: SaveStepFailure | null }> {
     return source.pipe(
       map((value) => ({ value, failure: null })),
-      catchError((error) => of({ value: null, failure: { step: name, error } })),
+      // Sessão expirada segue para o tratamento geral: o interceptor já avisou e deslogou.
+      catchError((error) =>
+        error?.status === 401
+          ? throwError(() => error)
+          : of({ value: null, failure: { step: name, error } }),
+      ),
     );
   }
 
