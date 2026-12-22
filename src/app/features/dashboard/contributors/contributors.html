@@ -8,7 +8,7 @@
 
 @if (loading()) {
   <div class="loading-container">
-    <mat-spinner diameter="40" />
+    <mat-spinner diameter="40" aria-label="Carregando" />
   </div>
 } @else if (loadError()) {
   <app-load-error message="Não foi possível carregar os contribuintes" (retry)="load()" />

@@ -28,7 +28,7 @@
     [attr.aria-busy]="saving()"
   >
     @if (saving()) {
-      <mat-spinner diameter="18" class="save-spinner" />
+      <mat-spinner diameter="18" class="save-spinner" role="presentation" aria-hidden="true" />
       Salvando...
     } @else {
       Salvar

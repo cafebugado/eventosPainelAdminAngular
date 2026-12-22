@@ -10,7 +10,7 @@
     <a class="stat stat--lead" routerLink="/admin/dashboard/eventos">
       <span class="stat-label">Eventos</span>
       @if (summaryLoading()) {
-        <mat-spinner diameter="24" />
+        <mat-spinner diameter="24" aria-label="Carregando" />
       } @else {
         <span class="stat-value">{{ eventCounts()?.total ?? 0 }}</span>
       }
@@ -20,7 +20,7 @@
       <a class="stat" routerLink="/admin/dashboard/comunidades">
         <span class="stat-label">Comunidades</span>
         @if (summaryLoading()) {
-          <mat-spinner diameter="20" />
+          <mat-spinner diameter="20" aria-label="Carregando" />
         } @else {
           <span class="stat-value">{{ communitiesCount() ?? 0 }}</span>
         }
@@ -31,7 +31,7 @@
       <a class="stat" routerLink="/admin/dashboard/contribuintes">
         <span class="stat-label">Contribuintes</span>
         @if (summaryLoading()) {
-          <mat-spinner diameter="20" />
+          <mat-spinner diameter="20" aria-label="Carregando" />
         } @else {
           <span class="stat-value">{{ contributorsCount() ?? 0 }}</span>
         }
@@ -42,7 +42,7 @@
       <a class="stat" routerLink="/admin/dashboard/galeria">
         <span class="stat-label">Fotos</span>
         @if (summaryLoading()) {
-          <mat-spinner diameter="20" />
+          <mat-spinner diameter="20" aria-label="Carregando" />
         } @else {
           <span class="stat-value">{{ photosCount() ?? 0 }}</span>
         }
@@ -53,7 +53,7 @@
       <a class="stat" routerLink="/admin/dashboard/usuarios">
         <span class="stat-label">Usuários</span>
         @if (summaryLoading()) {
-          <mat-spinner diameter="20" />
+          <mat-spinner diameter="20" aria-label="Carregando" />
         } @else {
           <span class="stat-value">{{ usersCount() ?? 0 }}</span>
         }
@@ -65,7 +65,7 @@
     <a class="period" routerLink="/admin/dashboard/eventos">
       <span class="stat-label">Cadastrados por mim</span>
       @if (summaryLoading()) {
-        <mat-spinner diameter="20" />
+        <mat-spinner diameter="20" aria-label="Carregando" />
       } @else {
         <span class="period-value">{{ eventCounts()?.meus_eventos ?? 0 }}</span>
       }
@@ -74,7 +74,7 @@
     <a class="period" routerLink="/admin/dashboard/eventos" [queryParams]="todayParams">
       <span class="stat-label">Hoje</span>
       @if (summaryLoading()) {
-        <mat-spinner diameter="20" />
+        <mat-spinner diameter="20" aria-label="Carregando" />
       } @else {
         <span class="period-value">{{ eventCounts()?.hoje ?? 0 }}</span>
       }
@@ -83,7 +83,7 @@
     <a class="period" routerLink="/admin/dashboard/eventos" [queryParams]="weekParams">
       <span class="stat-label">Esta semana</span>
       @if (summaryLoading()) {
-        <mat-spinner diameter="20" />
+        <mat-spinner diameter="20" aria-label="Carregando" />
       } @else {
         <span class="period-value">{{ eventCounts()?.semana ?? 0 }}</span>
       }
@@ -92,7 +92,7 @@
     <a class="period" routerLink="/admin/dashboard/eventos" [queryParams]="monthParams">
       <span class="stat-label">Este mês</span>
       @if (summaryLoading()) {
-        <mat-spinner diameter="20" />
+        <mat-spinner diameter="20" aria-label="Carregando" />
       } @else {
         <span class="period-value">{{ eventCounts()?.mes ?? 0 }}</span>
       }
@@ -101,7 +101,7 @@
     <a class="period" routerLink="/admin/dashboard/eventos">
       <span class="stat-label">Este ano</span>
       @if (summaryLoading()) {
-        <mat-spinner diameter="20" />
+        <mat-spinner diameter="20" aria-label="Carregando" />
       } @else {
         <span class="period-value">{{ eventCounts()?.ano ?? 0 }}</span>
       }
@@ -153,7 +153,7 @@
       </div>
       @if (summaryLoading()) {
         <div class="loading-container">
-          <mat-spinner diameter="32" />
+          <mat-spinner diameter="32" aria-label="Carregando" />
         </div>
       } @else {
         <ul class="event-list">
@@ -201,7 +201,7 @@
         </div>
         @if (summaryLoading()) {
           <div class="loading-container">
-            <mat-spinner diameter="32" />
+            <mat-spinner diameter="32" aria-label="Carregando" />
           </div>
         } @else {
           <ul class="event-list">
@@ -239,7 +239,7 @@
         </div>
         @if (summaryLoading()) {
           <div class="loading-container">
-            <mat-spinner diameter="32" />
+            <mat-spinner diameter="32" aria-label="Carregando" />
           </div>
         } @else {
           <ul class="activity-list">

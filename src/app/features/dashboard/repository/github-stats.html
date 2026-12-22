@@ -11,7 +11,7 @@
     <mat-tab [label]="panel.label">
       @if (panel.loading) {
         <div class="loading-container">
-          <mat-spinner diameter="40" />
+          <mat-spinner diameter="40" aria-label="Carregando" />
         </div>
       } @else {
         <div class="panel-content">

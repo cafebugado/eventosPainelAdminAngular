@@ -151,7 +151,7 @@
             <button mat-flat-button type="submit" class="full-width submit-button" [disabled]="loading()">
               @if (loading()) {
                 <span class="submit-loading">
-                  <mat-spinner diameter="18" class="submit-spinner" aria-hidden="true" />
+                  <mat-spinner diameter="18" class="submit-spinner" role="presentation" aria-hidden="true" />
                   Criando conta
                 </span>
               } @else {
