@@ -157,14 +157,14 @@ describe('sessão e login', () => {
   });
 
   describe('sessão expirada', () => {
-    it('fecha os diálogos abertos', () => {
+    it('fecha os diálogos abertos', async () => {
       setup(sessionFor('a'));
       const closeAll = vi.spyOn(TestBed.inject(MatDialog), 'closeAll');
 
       http.get(`${API}/tags`).subscribe({ error: () => undefined });
       httpMock.expectOne(`${API}/tags`).flush({ detail: 'Not authenticated' }, { status: 401, statusText: 'Unauthorized' });
 
-      expect(closeAll).toHaveBeenCalled();
+      await vi.waitFor(() => expect(closeAll).toHaveBeenCalled());
     });
 
     it('401 atrasado com o token da sessão anterior não desloga quem entrou depois', () => {

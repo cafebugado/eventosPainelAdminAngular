@@ -1,6 +1,5 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { Injector, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import * as Sentry from '@sentry/angular';
 import { catchError, throwError } from 'rxjs';
@@ -14,7 +13,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const notification = inject(NotificationService);
   const auth = inject(AuthService);
   const router = inject(Router);
-  const dialog = inject(MatDialog);
+  const injector = inject(Injector);
   const skipNotification = req.context.get(SKIP_ERROR_NOTIFICATION);
 
   return next(req).pipe(
@@ -44,7 +43,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       if (sessionExpired) {
-        dialog.closeAll();
+        closeOpenDialogs(injector);
         auth.signOut().subscribe();
         router.navigate(['/admin']);
         notification.showNotification('Sessão expirada. Faça login novamente.', 'error');
@@ -56,3 +55,12 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     }),
   );
 };
+
+/**
+ * Fecha os diálogos abertos para não ficarem sobre a tela de login. O import é
+ * dinâmico para não pôr o módulo de diálogo no bundle inicial: se nenhum
+ * diálogo foi carregado, não há o que fechar.
+ */
+function closeOpenDialogs(injector: Injector): void {
+  import('@angular/material/dialog').then(({ MatDialog }) => injector.get(MatDialog).closeAll());
+}
