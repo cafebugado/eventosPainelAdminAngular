@@ -190,6 +190,11 @@
     <mat-card appearance="outlined" class="panel" [class.panel--attention]="pendingReviewEvents().length > 0">
       <div class="panel-header">
         <h2 class="panel-title">Pendentes de revisão</h2>
+        @if (!summaryLoading() && pendingReviewEvents().length > 0) {
+          <span class="pending-count" [attr.aria-label]="pendingReviewEvents().length + ' eventos pendentes'">
+            {{ pendingReviewEvents().length }}
+          </span>
+        }
       </div>
       @if (summaryLoading()) {
         <div class="loading-container">

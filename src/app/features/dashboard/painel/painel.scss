@@ -121,6 +121,14 @@
   font-weight: 500;
 }
 
+// O único número em laranja do Painel: o que pede ação agora.
+.pending-count {
+  color: var(--app-accent-ink);
+  font: var(--mat-sys-headline-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .breakdown-card {
   margin-bottom: 24px;
 
