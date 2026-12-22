@@ -4,7 +4,7 @@
 
 @if (metricsLoading()) {
   <div class="loading-container">
-    <mat-spinner diameter="32" />
+    <mat-spinner diameter="32" aria-label="Carregando" />
   </div>
 } @else if (metricsError()) {
   <app-load-error message="Não foi possível carregar as métricas" (retry)="loadMetrics()" />
@@ -31,7 +31,15 @@
         <mat-card-title>Eventos por dia da semana</mat-card-title>
       </mat-card-header>
       <mat-card-content>
-        <canvas baseChart [data]="diaSemanaChart()" [options]="diaSemanaOptions" type="bar"></canvas>
+        <canvas
+          baseChart
+          [data]="diaSemanaChart()"
+          [options]="diaSemanaOptions"
+          type="bar"
+          tabindex="0"
+          role="img"
+          aria-label="Gráfico: Eventos por dia da semana"
+        ></canvas>
       </mat-card-content>
     </mat-card>
 
@@ -41,7 +49,15 @@
       </mat-card-header>
       <mat-card-content class="chart-card__content--with-legend">
         <div class="chart-card__canvas-wrap">
-          <canvas baseChart [data]="periodoChart()" [options]="periodoOptions" type="doughnut"></canvas>
+          <canvas
+            baseChart
+            [data]="periodoChart()"
+            [options]="periodoOptions"
+            type="doughnut"
+            tabindex="0"
+            role="img"
+            aria-label="Gráfico: Distribuição por período"
+          ></canvas>
         </div>
         <ul class="chart-legend">
           @for (item of periodoLegend(); track item.label) {
@@ -61,7 +77,15 @@
       </mat-card-header>
       <mat-card-content class="chart-card__content--with-legend">
         <div class="chart-card__canvas-wrap">
-          <canvas baseChart [data]="modalidadeChart()" [options]="modalidadeOptions" type="pie"></canvas>
+          <canvas
+            baseChart
+            [data]="modalidadeChart()"
+            [options]="modalidadeOptions"
+            type="pie"
+            tabindex="0"
+            role="img"
+            aria-label="Gráfico: Modalidade"
+          ></canvas>
         </div>
         <ul class="chart-legend">
           @for (item of modalidadeLegend(); track item.label) {
@@ -81,7 +105,15 @@
       </mat-card-header>
       <mat-card-content class="chart-card__content--with-legend">
         <div class="chart-card__canvas-wrap">
-          <canvas baseChart [data]="statusChart()" [options]="statusOptions" type="doughnut"></canvas>
+          <canvas
+            baseChart
+            [data]="statusChart()"
+            [options]="statusOptions"
+            type="doughnut"
+            tabindex="0"
+            role="img"
+            aria-label="Gráfico: Status dos eventos"
+          ></canvas>
         </div>
         <ul class="chart-legend">
           @for (item of statusLegend(); track item.label) {
@@ -100,7 +132,15 @@
         <mat-card-title>Top tags</mat-card-title>
       </mat-card-header>
       <mat-card-content>
-        <canvas baseChart [data]="tagsChart()" [options]="tagsOptions" type="bar"></canvas>
+        <canvas
+          baseChart
+          [data]="tagsChart()"
+          [options]="tagsOptions"
+          type="bar"
+          tabindex="0"
+          role="img"
+          aria-label="Gráfico: Top tags"
+        ></canvas>
       </mat-card-content>
     </mat-card>
 
@@ -109,7 +149,15 @@
         <mat-card-title>Top cidades</mat-card-title>
       </mat-card-header>
       <mat-card-content>
-        <canvas baseChart [data]="cidadeChart()" [options]="cidadeOptions" type="bar"></canvas>
+        <canvas
+          baseChart
+          [data]="cidadeChart()"
+          [options]="cidadeOptions"
+          type="bar"
+          tabindex="0"
+          role="img"
+          aria-label="Gráfico: Top cidades"
+        ></canvas>
       </mat-card-content>
     </mat-card>
 
@@ -118,7 +166,15 @@
         <mat-card-title>Evolução mensal</mat-card-title>
       </mat-card-header>
       <mat-card-content>
-        <canvas baseChart [data]="evolucaoMensalChart()" [options]="lineOptions" type="line"></canvas>
+        <canvas
+          baseChart
+          [data]="evolucaoMensalChart()"
+          [options]="lineOptions"
+          type="line"
+          tabindex="0"
+          role="img"
+          aria-label="Gráfico: Evolução mensal"
+        ></canvas>
       </mat-card-content>
     </mat-card>
   </div>
