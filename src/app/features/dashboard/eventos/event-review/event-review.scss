@@ -1,11 +1,11 @@
+@use '@angular/material' as mat;
 @use '../../../../shared/styles/page' as page;
-@use '../../../../shared/styles/buttons' as buttons;
+@use '../../../../shared/styles/status';
 
 .event-review-page {
   display: flex;
   max-width: 1040px;
   flex-direction: column;
-  margin: 0 auto;
 }
 
 .page-header {
@@ -14,15 +14,21 @@
   h1 {
     margin: 0 0 8px;
     font: var(--mat-sys-headline-small);
+    font-weight: 500;
   }
 }
 
+// Voltar é navegação: botão de texto neutro, acima do título.
 .back-action-button {
-  position: fixed;
-  top: 24px;
-  right: 32px;
-  flex-shrink: 0;
-  z-index: 10;
+  align-self: flex-start;
+  margin: -8px 0 8px -12px;
+
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--mat-sys-on-surface-variant),
+      text-state-layer-color: var(--mat-sys-on-surface),
+    )
+  );
 }
 
 .loading-container {
@@ -39,9 +45,14 @@
 .event-media-card,
 .event-detail-card {
   overflow: hidden;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 8px;
-  background: var(--mat-sys-surface-container-low);
+
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--mat-sys-surface-container-low),
+      outlined-container-shape: var(--app-radius-card),
+      outlined-outline-color: var(--mat-sys-outline-variant),
+    )
+  );
 }
 
 .event-media-card {
@@ -73,7 +84,7 @@
   mat-card-content {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 20px;
     padding: 20px;
   }
 
@@ -84,13 +95,13 @@
 
   h2 {
     font: var(--mat-sys-title-large);
-    font-weight: 700;
+    font-weight: 500;
     overflow-wrap: anywhere;
   }
 
   h3 {
     font: var(--mat-sys-title-small);
-    font-weight: 700;
+    font-weight: 500;
   }
 }
 
@@ -103,7 +114,7 @@
 .detail-item {
   min-width: 0;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--app-radius-control);
   background: var(--mat-sys-surface-container);
 
   strong,
@@ -111,7 +122,8 @@
     display: block;
     margin-top: 4px;
     font: var(--mat-sys-body-medium);
-    font-weight: 700;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
 
@@ -133,7 +145,7 @@
 .detail-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .description {
@@ -161,40 +173,16 @@
   display: inline-flex;
   align-items: center;
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid var(--tag-color, var(--mat-sys-outline));
-  border-radius: 8px;
+  border-radius: var(--app-radius-chip);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-label-medium);
   background: color-mix(in srgb, var(--tag-color, var(--mat-sys-primary)) 16%, transparent);
 }
 
 .status-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 8px;
-  font: var(--mat-sys-label-small);
-
-  &.status-publicado {
-    background: rgba(buttons.$brand-orange, 0.16);
-    color: buttons.$brand-orange-light;
-  }
-
-  &.status-em-analise {
-    background: rgba(buttons.$brand-blue, 0.16);
-    color: buttons.$brand-blue-light;
-  }
-
-  &.status-recusado,
-  &.status-arquivado {
-    background: var(--mat-sys-error-container);
-    color: var(--mat-sys-on-error-container);
-  }
-
-  &.status-rascunho {
-    background: var(--mat-sys-surface-container-high);
-    color: var(--mat-sys-on-surface-variant);
-  }
+  @include status.status-badge;
 }
 
 .review-actions {
@@ -203,16 +191,6 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 16px;
-
-  .cancel-action-button[disabled],
-  .success-action-button[disabled] {
-    background: var(--mat-sys-surface-container-highest) !important;
-    box-shadow: none !important;
-    color: var(--mat-sys-on-surface-variant) !important;
-    cursor: not-allowed;
-    opacity: 0.58;
-    transform: none;
-  }
 }
 
 .review-closed {
@@ -221,16 +199,13 @@
   font: var(--mat-sys-body-medium);
 }
 
+// Os botões ficam desabilitados durante o envio; o spinner segue a cor do texto.
 .action-spinner {
-  --mdc-circular-progress-active-indicator-color: #ffffff;
-}
-
-@media (max-width: 1200px) {
-  .back-action-button {
-    position: static;
-    align-self: flex-end;
-    margin-bottom: 12px;
-  }
+  @include mat.progress-spinner-overrides(
+    (
+      active-indicator-color: currentColor,
+    )
+  );
 }
 
 @media (max-width: 800px) {
@@ -240,11 +215,6 @@
 }
 
 @media (max-width: 640px) {
-  .back-action-button {
-    align-self: stretch;
-    width: 100%;
-  }
-
   .page-header {
     align-items: stretch;
   }

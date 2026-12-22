@@ -1,7 +1,7 @@
 <div class="event-form-page">
   <button
-    mat-flat-button
-    class="primary-action-button back-action-button"
+    mat-button
+    class="back-action-button"
     type="button"
     (click)="goBack()"
   >
@@ -16,7 +16,7 @@
     @if (canDeleteEvent()) {
       <div class="page-header-actions">
         <button
-          mat-flat-button
+          mat-stroked-button
           class="destructive-action-button delete-event-button"
           type="button"
           (click)="onDelete()"
@@ -34,9 +34,9 @@
   } @else {
     @if (event()?.status === 'recusado' && event()?.motivo_recusa) {
       <div class="rejection-notice">
-        <mat-icon>info</mat-icon>
+        <mat-icon aria-hidden="true">info</mat-icon>
         <div>
-          <strong>Este evento foi recusado.</strong>
+          <strong>Este evento foi recusado</strong>
           <p>{{ event()?.motivo_recusa }}</p>
         </div>
       </div>
@@ -144,8 +144,7 @@
         }
         <div class="image-actions">
           <button
-            mat-flat-button
-            class="primary-action-button"
+            mat-stroked-button
             type="button"
             (click)="fileInput.click()"
           >

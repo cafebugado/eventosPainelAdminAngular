@@ -1,0 +1,30 @@
+// Selo de status de evento. Cor só onde há significado: no ar (sucesso),
+// esperando revisão (aviso) e recusado (erro). O resto fica neutro.
+@mixin status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--app-radius-chip);
+  font: var(--mat-sys-label-medium);
+
+  &.status-publicado {
+    background: color-mix(in srgb, var(--app-success) 12%, transparent);
+    color: var(--app-success);
+  }
+
+  &.status-em-analise {
+    background: color-mix(in srgb, var(--app-warning) 14%, transparent);
+    color: var(--app-warning);
+  }
+
+  &.status-recusado {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+
+  &.status-rascunho,
+  &.status-arquivado,
+  &.status-inativo {
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}

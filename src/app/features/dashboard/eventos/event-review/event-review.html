@@ -1,7 +1,7 @@
 <div class="event-review-page">
   <button
-    mat-flat-button
-    class="primary-action-button back-action-button"
+    mat-button
+    class="back-action-button"
     type="button"
     (click)="goBack()"
   >
@@ -11,7 +11,7 @@
 
   <div class="page-header">
     <div>
-      <h1>Revisar Evento</h1>
+      <h1>Revisar evento</h1>
       @if (event()) {
         <span
           class="status-badge"
@@ -33,17 +33,17 @@
     </div>
   } @else if (event(); as selectedEvent) {
     <section class="review-layout">
-      <mat-card class="event-media-card">
+      <mat-card appearance="outlined" class="event-media-card">
         @if (selectedEvent.imagem) {
           <img [src]="selectedEvent.imagem" [alt]="selectedEvent.nome" />
         } @else {
           <div class="event-image-placeholder">
-            <mat-icon>image</mat-icon>
+            <mat-icon aria-hidden="true">image</mat-icon>
           </div>
         }
       </mat-card>
 
-      <mat-card class="event-detail-card">
+      <mat-card appearance="outlined" class="event-detail-card">
         <mat-card-content>
           <h2>{{ selectedEvent.nome }}</h2>
 
@@ -78,7 +78,7 @@
             <h3>Descrição</h3>
             <div
               class="description"
-              [innerHTML]="selectedEvent.descricao || 'Sem descrição cadastrada.'"
+              [innerHTML]="selectedEvent.descricao || 'Sem descrição cadastrada'"
             ></div>
           </section>
 
@@ -113,7 +113,7 @@
               @for (tag of tags(); track tag.id) {
                 <span class="tag-chip" [style.--tag-color]="tag.cor">{{ tag.nome }}</span>
               } @empty {
-                <span class="muted-text">Nenhuma tag vinculada.</span>
+                <span class="muted-text">Nenhuma tag vinculada</span>
               }
             </div>
           </section>
@@ -123,10 +123,10 @@
 
     <div class="review-actions">
       @if (!canReview()) {
-        <p class="review-closed">Este evento já foi revisado.</p>
+        <p class="review-closed">Este evento já foi revisado</p>
       }
       <button
-        mat-flat-button
+        mat-stroked-button
         class="destructive-action-button"
         type="button"
         [disabled]="!!reviewing() || !canReview()"
