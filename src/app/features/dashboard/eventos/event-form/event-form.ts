@@ -124,6 +124,10 @@ export class EventForm implements OnInit {
   readonly selectedImageFile = signal<File | undefined>(undefined);
   readonly imageRemoved = signal(false);
   readonly imageError = signal<string | null>(null);
+  /** Arquivo escolhido ainda sendo lido e redimensionado; salvar espera por ele. */
+  readonly imageProcessing = signal(false);
+  /** Identifica a escolha mais recente: uma leitura antiga que termina depois é ignorada. */
+  private imageSelection = 0;
   readonly saving = signal(false);
   readonly hasCreateInformation = signal(false);
   readonly hasEditChanges = signal(false);
@@ -158,6 +162,7 @@ export class EventForm implements OnInit {
   readonly formActionsDisabled = computed(
     () =>
       this.saving() ||
+      this.imageProcessing() ||
       this.duplicateNameBlocked() ||
       (this.isEdit ? !this.hasEditChanges() : !this.hasCreateInformation()),
   );
@@ -236,6 +241,7 @@ export class EventForm implements OnInit {
       const imageUrl = value.trim();
 
       if (imageUrl) {
+        this.cancelImageProcessing();
         this.selectedImageFile.set(undefined);
         this.imageRemoved.set(false);
         this.imageError.set(null);
@@ -437,30 +443,60 @@ export class EventForm implements OnInit {
   onImageFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    // Esvazia o campo para que escolher o mesmo arquivo de novo dispare change.
+    input.value = '';
     if (!file) return;
 
     const result = validateImageFile(file);
     if (!result.valid) {
+      this.cancelImageProcessing();
       this.imageError.set(result.error ?? null);
       this.notification.showNotification(result.error ?? 'Imagem inválida', 'error');
+      this.updateFormActionsState();
       return;
     }
 
+    // A capa atual só é trocada quando a nova estiver pronta.
+    const selection = ++this.imageSelection;
     this.imageError.set(null);
-    this.imageRemoved.set(false);
-    this.form.controls.imagemUrl.setValue('');
+    this.imageProcessing.set(true);
+    this.updateFormActionsState();
 
-    resizeImageFile(file).then((resized) => {
-      this.selectedImageFile.set(resized);
-      this.updateFormActionsState();
+    resizeImageFile(file)
+      .then((resized) => {
+        if (selection !== this.imageSelection) return;
+        this.form.controls.imagemUrl.setValue('');
+        this.imageRemoved.set(false);
+        this.selectedImageFile.set(resized);
 
-      const reader = new FileReader();
-      reader.onload = () => this.imagePreview.set(reader.result as string);
-      reader.readAsDataURL(resized);
-    });
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (selection === this.imageSelection) this.imagePreview.set(reader.result as string);
+        };
+        reader.readAsDataURL(resized);
+      })
+      .catch(() => {
+        if (selection !== this.imageSelection) return;
+        this.imageError.set(
+          'Não foi possível ler esta imagem. Escolha um arquivo JPG, PNG ou WebP. A imagem atual foi mantida.',
+        );
+      })
+      .finally(() => {
+        if (selection !== this.imageSelection) return;
+        this.imageProcessing.set(false);
+        this.updateFormActionsState();
+      });
+  }
+
+  /** Descarta a leitura em andamento: a escolha seguinte (URL ou remoção) vale. */
+  private cancelImageProcessing(): void {
+    if (!this.imageProcessing()) return;
+    this.imageSelection++;
+    this.imageProcessing.set(false);
   }
 
   onRemoveImage(fileInput?: HTMLInputElement): void {
+    this.cancelImageProcessing();
     this.selectedImageFile.set(undefined);
     this.imageRemoved.set(true);
     this.imageError.set(null);
@@ -536,7 +572,7 @@ export class EventForm implements OnInit {
   }
 
   onSubmit(): void {
-    if (this.saving()) return;
+    if (this.saving() || this.imageProcessing()) return;
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();

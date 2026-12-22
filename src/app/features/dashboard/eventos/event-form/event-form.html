@@ -148,17 +148,24 @@
           <button
             mat-stroked-button
             type="button"
+            [disabled]="saving()"
             (click)="fileInput.click()"
           >
             Selecionar arquivo
           </button>
+          @if (imageProcessing()) {
+            <span class="image-processing" role="status">
+              <mat-spinner diameter="16" role="presentation" aria-hidden="true" />
+              Processando imagem...
+            </span>
+          }
         </div>
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Ou URL da imagem</mat-label>
           <input matInput formControlName="imagemUrl" placeholder="https://..." />
         </mat-form-field>
         @if (imageError()) {
-          <p class="error-text">{{ imageError() }}</p>
+          <p class="error-text" role="alert">{{ imageError() }}</p>
         }
       </div>
 
