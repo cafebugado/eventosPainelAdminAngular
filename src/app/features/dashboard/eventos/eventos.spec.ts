@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { throwError } from 'rxjs';
@@ -28,5 +28,37 @@ describe('Eventos', () => {
     el.querySelector<HTMLButtonElement>('app-load-error button')!.click();
     await fixture.whenStable();
     expect(load.mock.calls.length).toBe(calls + 1);
+  });
+
+  it('o ícone do motivo da recusa, que recebe foco, não fica escondido do leitor de tela', async () => {
+    TestBed.configureTestingModule({
+      imports: [Eventos],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(Eventos);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const rejected = {
+      id: 'e-3',
+      slug: 'hack-night',
+      nome: 'Hack Night',
+      data_evento: '10/01/2099',
+      horario: '19:00',
+      dia_semana: 'Sábado',
+      link: 'https://exemplo.test',
+      status: 'recusado',
+      motivo_recusa: 'Link quebrado',
+      created_at: '2026-12-01T10:00:00Z',
+      updated_at: '2026-12-01T10:00:00Z',
+    };
+    TestBed.inject(HttpTestingController)
+      .match((req) => req.url.endsWith('/events') && req.params.has('page'))
+      .forEach((req) => req.flush({ items: [rejected], total: 1, page: 1, page_size: 12 }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const icon = (fixture.nativeElement as HTMLElement).querySelector('.reject-reason-icon');
+    expect(icon?.getAttribute('tabindex')).toBe('0');
+    expect(icon?.getAttribute('aria-hidden')).toBe('false');
   });
 });
