@@ -7,6 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { CommunityRead } from '../../../../core/models/community.model';
 import { CommunityService } from '../../../../core/services/community.service';
+import { protectDialogDraft } from '../../../../shared/components/confirm-dialog/confirm-discard';
 
 export interface CommunityFormDialogData {
   community?: CommunityRead;
@@ -40,6 +41,8 @@ export class CommunityFormDialog {
   readonly form = this.fb.nonNullable.group({
     nome: [this.data.community?.nome ?? '', [Validators.required, Validators.minLength(2)]],
   });
+
+  private readonly syncDismiss = protectDialogDraft(this.dialogRef, this.form, () => this.saving());
 
   get isEdit(): boolean {
     return !!this.data.community;
@@ -79,7 +82,7 @@ export class CommunityFormDialog {
 
   private setSaving(saving: boolean): void {
     this.saving.set(saving);
-    // Impede fechar com Esc ou clique fora durante o envio.
-    this.dialogRef.disableClose = saving;
+    // Durante o envio, Esc e clique fora não fazem nada; com texto digitado, perguntam.
+    this.syncDismiss();
   }
 }

@@ -1,11 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { of, Subject, throwError } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 import { GaleriaAlbumRead } from '../../../../core/models/gallery.model';
 import { CommunityService } from '../../../../core/services/community.service';
 import { EventService } from '../../../../core/services/event.service';
 import { GalleryService } from '../../../../core/services/gallery.service';
 import { AlbumFormDialog, AlbumFormDialogData } from './album-form-dialog';
+
+const DIALOG_EVENTS = {
+  afterClosed: () => NEVER,
+  backdropClick: () => NEVER,
+  keydownEvents: () => NEVER,
+};
 
 const ALBUM = { id: 'a1', evento_id: 'e1', comunidade_id: null } as GaleriaAlbumRead;
 
@@ -16,7 +22,8 @@ describe('AlbumFormDialog', () => {
 
   function setup(data: AlbumFormDialogData = {}): AlbumFormDialog {
     gallery = { createAlbum: vi.fn(() => of(ALBUM)), updateAlbum: vi.fn(() => of(ALBUM)) };
-    dialogRef = { close: vi.fn(), disableClose: false };
+    // O diálogo também ouve Esc, clique fora e o fechamento; aqui nada disso acontece.
+    dialogRef = { close: vi.fn(), disableClose: false, ...DIALOG_EVENTS };
 
     TestBed.configureTestingModule({
       imports: [AlbumFormDialog],

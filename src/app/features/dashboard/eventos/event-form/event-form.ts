@@ -8,6 +8,7 @@ import {
   inject,
   signal,
   ChangeDetectionStrategy,
+  OnDestroy,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -45,7 +46,9 @@ import { TagRead } from '../../../../core/models/tag.model';
 import { EventService } from '../../../../core/services/event.service';
 import { RoleService } from '../../../../core/services/role.service';
 import { TagService } from '../../../../core/services/tag.service';
+import { PendingChanges, warnBeforeUnload } from '../../../../core/guards/unsaved-changes.guard';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { confirmDiscard } from '../../../../shared/components/confirm-dialog/confirm-discard';
 import { LocationSelector } from '../../../../shared/components/location-selector/location-selector';
 import { RichTextEditor } from '../../../../shared/components/rich-text-editor/rich-text-editor';
 import { NotificationService } from '../../../../shared/services/notification.service';
@@ -94,8 +97,9 @@ const SAVE_STEP_LABELS: Record<SaveStep, string> = {
   templateUrl: './event-form.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './event-form.scss',
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
-export class EventForm implements OnInit {
+export class EventForm implements OnInit, OnDestroy, PendingChanges {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -138,6 +142,14 @@ export class EventForm implements OnInit {
    * A próxima tentativa completa este mesmo evento em vez de criar outro.
    */
   private createdEvent?: EventoRead;
+  /** O que faltou no último salvamento parcial (tags ou imagem), para o aviso ao sair. */
+  private partialSaveMissing: string | null = null;
+  /** Formulário como ficou no salvamento parcial: se mudar depois, há algo novo a perder. */
+  private partialSaveDraft = '';
+  /** Salvo ou excluído: sair da tela não pede mais confirmação. */
+  private leaving = false;
+  /** A pessoa já saiu da tela: um salvamento que termina depois não a puxa de volta. */
+  private destroyed = false;
   private createdFieldsKey = '';
 
   readonly periodos = ['Matinal', 'Diurno', 'Vespertino', 'Noturno'] as const;
@@ -513,6 +525,42 @@ export class EventForm implements OnInit {
     this.router.navigate(['/admin/dashboard/eventos']);
   }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+  }
+
+  hasUnsavedChanges(): boolean {
+    if (this.leaving) return false;
+    if (this.saving() || this.createdEvent || this.imageProcessing()) return true;
+    return this.isEdit ? this.hasEditChanges() : this.hasCreateInformation();
+  }
+
+  unsavedChangesMessage(): string {
+    if (this.saving()) {
+      return 'O evento ainda está sendo salvo. Espere terminar para saber se tudo foi salvo.';
+    }
+    if (this.partialSaveMissing && this.draftKey() === this.partialSaveDraft) {
+      const what = this.isEdit
+        ? 'As alterações do evento já foram salvas'
+        : 'O evento já foi criado';
+      return `${what}, mas não foi possível ${this.partialSaveMissing}. Se sair agora, ele fica assim.`;
+    }
+    if (this.createdEvent) {
+      return 'O evento já foi criado, mas as últimas alterações ainda não foram salvas e serão perdidas.';
+    }
+    return this.isEdit
+      ? 'As alterações neste evento ainda não foram salvas e serão perdidas.'
+      : 'O novo evento ainda não foi salvo. O que você preencheu será perdido.';
+  }
+
+  confirmLeave(): Observable<boolean> {
+    return confirmDiscard(this.dialog, this.unsavedChangesMessage());
+  }
+
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
+  }
+
   goBack(): void {
     if (window.history.length > 1) {
       this.location.back();
@@ -541,6 +589,7 @@ export class EventForm implements OnInit {
         next: () => {
           this.eventService.removeLocal(eventId);
           this.notification.showNotification('Evento excluído com sucesso', 'success');
+          this.leaving = true;
           this.router.navigate(['/admin/dashboard/eventos']);
         },
         error: () => {
@@ -675,7 +724,8 @@ export class EventForm implements OnInit {
                 : 'Evento criado com sucesso',
             'success',
           );
-          this.router.navigate(['/admin/dashboard/eventos']);
+          this.leaving = true;
+          if (!this.destroyed) this.router.navigate(['/admin/dashboard/eventos']);
         },
         error: (error) => {
           if (error?.status === 409) {
@@ -719,13 +769,19 @@ export class EventForm implements OnInit {
     }
 
     const missing = failures.map((f) => SAVE_STEP_LABELS[f.step]).join(' e ');
+    this.partialSaveMissing = missing;
+    this.partialSaveDraft = this.draftKey();
     const detail = failures
       .map((f) => (f.error as { error?: { detail?: unknown } })?.error?.detail)
       .find((d) => d !== undefined);
     const reason = formatApiErrorDetail(detail, '').replace(/\.$/, '');
     const what = this.isEdit ? 'Evento atualizado' : 'Evento criado';
     this.notification.showNotification(
-      `${what}, mas não foi possível ${missing}.${reason ? ` ${reason}.` : ''} Salve de novo para concluir.`,
+      `${what}, mas não foi possível ${missing}.${reason ? ` ${reason}.` : ''} ${
+        this.destroyed
+          ? `Abra "${this.form.controls.nome.value}" para concluir.`
+          : 'Salve de novo para concluir.'
+      }`,
       'error',
     );
   }
@@ -733,6 +789,16 @@ export class EventForm implements OnInit {
   /** 401 de sessão expirada: o interceptor já avisou e deslogou, nada a acrescentar. */
   private sessionEnded(error: unknown): boolean {
     return (error as { status?: number })?.status === 401 && !this.authService.isAuthenticated();
+  }
+
+  /** Tudo o que a pessoa pode mudar na tela, para comparar dois momentos. */
+  private draftKey(): string {
+    return JSON.stringify([
+      this.form.getRawValue(),
+      this.selectedTagIds(),
+      this.selectedImageFile()?.name ?? null,
+      this.imageRemoved(),
+    ]);
   }
 
   /** Campos do evento, sem a imagem, para saber se mudaram depois da criação. */

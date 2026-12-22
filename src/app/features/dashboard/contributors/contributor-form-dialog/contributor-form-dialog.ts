@@ -28,6 +28,7 @@ import {
 } from '../../../../shared/utils/url-validators.util';
 import { buildContributorPayload } from './contributor-payload';
 import { describeGitHubLookupError } from './github-lookup-error';
+import { protectDialogDraft } from '../../../../shared/components/confirm-dialog/confirm-discard';
 
 export interface ContributorFormDialogData {
   contributor?: ContributorRead;
@@ -100,6 +101,8 @@ export class ContributorFormDialog {
     portfolio_url: [this.data?.contributor?.portfolio_url ?? '', portfolioValidator()],
   });
 
+  private readonly syncDismiss = protectDialogDraft(this.dialogRef, this.form, () => this.saving());
+
   searchGitHub(): void {
     const username = this.form.controls.github_username.value.trim();
     if (!username || !isValidGitHubUsername(username)) {
@@ -160,8 +163,8 @@ export class ContributorFormDialog {
 
   private setSaving(saving: boolean): void {
     this.saving.set(saving);
-    // Impede fechar com Esc ou clique fora durante o envio.
-    this.dialogRef.disableClose = saving;
+    // Durante o envio, Esc e clique fora não fazem nada; com texto digitado, perguntam.
+    this.syncDismiss();
   }
 
   private buildPayload(): ContributorCreate {

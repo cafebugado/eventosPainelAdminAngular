@@ -1,9 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { of, Subject, throwError } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 import { CommunityRead } from '../../../../core/models/community.model';
 import { CommunityService } from '../../../../core/services/community.service';
 import { CommunityFormDialog, CommunityFormDialogData } from './community-form-dialog';
+
+const DIALOG_EVENTS = {
+  afterClosed: () => NEVER,
+  backdropClick: () => NEVER,
+  keydownEvents: () => NEVER,
+};
 
 const EXISTING = { id: 'c1', nome: 'Café Bugado' } as CommunityRead;
 
@@ -14,7 +20,8 @@ describe('CommunityFormDialog', () => {
 
   function setup(data: CommunityFormDialogData = {}): CommunityFormDialog {
     service = { createCommunity: vi.fn(() => of(EXISTING)), updateCommunity: vi.fn(() => of(EXISTING)) };
-    dialogRef = { close: vi.fn(), disableClose: false };
+    // O diálogo também ouve Esc, clique fora e o fechamento; aqui nada disso acontece.
+    dialogRef = { close: vi.fn(), disableClose: false, ...DIALOG_EVENTS };
 
     TestBed.configureTestingModule({
       imports: [CommunityFormDialog],

@@ -2,8 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { SKIP_ERROR_NOTIFICATION } from '../../../../core/http/error-notification.context';
 import { EventoRead } from '../../../../core/models/evento.model';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -258,6 +259,138 @@ describe('EventForm (salvar)', () => {
     for (const req of requests) {
       expect(req.request.context.get(SKIP_ERROR_NOTIFICATION)).toBe(true);
     }
+  });
+
+  describe('alterações não salvas', () => {
+    it('novo evento: só pergunta depois de preencher algo, e não depois de salvar', () => {
+      const { component } = setup();
+      expect(component.hasUnsavedChanges()).toBe(false);
+
+      fillNewEvent(component);
+      expect(component.hasUnsavedChanges()).toBe(true);
+      expect(component.unsavedChangesMessage()).toMatch(/novo evento ainda não foi salvo/);
+
+      component.onSubmit();
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalled();
+      expect(component.hasUnsavedChanges()).toBe(false);
+    });
+
+    it('criação parcial: o aviso diz que o evento já existe', () => {
+      const { component, spies } = setup();
+      fillNewEvent(component);
+      spies.create.mockReturnValue(of({ ...EVENT, imagem: null }));
+      spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
+
+      component.onSubmit();
+
+      expect(component.hasUnsavedChanges()).toBe(true);
+      expect(component.unsavedChangesMessage()).toMatch(
+        /O evento já foi criado, mas não foi possível salvar as tags/,
+      );
+    });
+
+    it('sair durante o salvamento: o aviso diz que ele continua e a tela não puxa a pessoa de volta', () => {
+      const { component, fixture, spies } = setup();
+      fillNewEvent(component);
+      const pending = new Subject<EventoRead>();
+      spies.create.mockReturnValue(pending);
+
+      component.onSubmit();
+      expect(component.hasUnsavedChanges()).toBe(true);
+      expect(component.unsavedChangesMessage()).toMatch(/ainda está sendo salvo/);
+
+      fixture.destroy();
+      pending.next({ ...EVENT, imagem: null });
+      pending.complete();
+
+      expect(spies.notify).toHaveBeenCalledWith('Evento criado com sucesso', 'success');
+      expect(spies.navigate).not.toHaveBeenCalled();
+    });
+
+    it('edição: o salvamento em andamento conta, mesmo que o campo volte ao valor original', () => {
+      const { component, spies } = setup('meetup-angular');
+      spies.update.mockReturnValue(new Subject<EventoRead>());
+      component.form.controls.horario.setValue('20:00');
+
+      component.onSubmit();
+      component.form.controls.horario.setValue('19:00');
+
+      expect(component.hasUnsavedChanges()).toBe(true);
+    });
+
+    it('saiu durante o salvamento e as tags falharam: o aviso diz qual evento abrir', () => {
+      const { component, fixture, spies } = setup();
+      fillNewEvent(component);
+      const pending = new Subject<EventoRead>();
+      spies.create.mockReturnValue(pending);
+      spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
+
+      component.onSubmit();
+      fixture.destroy();
+      pending.next({ ...EVENT, imagem: null });
+      pending.complete();
+
+      expect(spies.notify.mock.calls.at(-1)?.[0]).toMatch(
+        /Evento criado, mas não foi possível salvar as tags\. Abra "Meetup Angular" para concluir/,
+      );
+      expect(spies.navigate).not.toHaveBeenCalled();
+    });
+
+    it('depois de um salvamento parcial, uma nova alteração não salva volta ao aviso normal', () => {
+      const { component, spies } = setup('meetup-angular');
+      spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
+      component.form.controls.horario.setValue('20:00');
+      component.onSubmit();
+      expect(component.unsavedChangesMessage()).toMatch(/já foram salvas, mas não foi possível/);
+
+      component.form.controls.nome.setValue('Meetup Angular renomeado');
+
+      expect(component.hasUnsavedChanges()).toBe(true);
+      expect(component.unsavedChangesMessage()).toMatch(
+        /alterações neste evento ainda não foram salvas/,
+      );
+    });
+
+    it('criação parcial seguida de nova alteração: avisa que o evento existe e que a alteração se perde', () => {
+      const { component, spies } = setup();
+      fillNewEvent(component);
+      spies.create.mockReturnValue(of({ ...EVENT, imagem: null }));
+      spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
+      component.onSubmit();
+
+      component.form.controls.nome.setValue('Meetup Angular SP');
+
+      expect(component.unsavedChangesMessage()).toMatch(
+        /O evento já foi criado, mas as últimas alterações ainda não foram salvas/,
+      );
+    });
+
+    it('edição: nada muda ao abrir; muda ao editar; não pergunta depois de excluir', () => {
+      localStorage.setItem(
+        'eventos_admin_session',
+        JSON.stringify({
+          access_token: 't',
+          user: { id: 'u-1', email: 'a@exemplo.test', role: 'admin' },
+        }),
+      );
+      onTestFinished(() => localStorage.removeItem('eventos_admin_session'));
+      const { component, spies } = setup('meetup-angular');
+      expect(component.hasUnsavedChanges()).toBe(false);
+
+      component.form.controls.horario.setValue('20:00');
+      expect(component.hasUnsavedChanges()).toBe(true);
+      expect(component.unsavedChangesMessage()).toMatch(
+        /alterações neste evento ainda não foram salvas/,
+      );
+
+      const dialog = TestBed.inject(MatDialog);
+      vi.spyOn(dialog, 'open').mockReturnValue({ afterClosed: () => of(true) } as never);
+      vi.spyOn(TestBed.inject(EventService), 'deleteEvent').mockReturnValue(of(undefined) as never);
+      component.onDelete();
+
+      expect(spies.navigate).toHaveBeenCalled();
+      expect(component.hasUnsavedChanges()).toBe(false);
+    });
   });
 
   describe('data passada', () => {

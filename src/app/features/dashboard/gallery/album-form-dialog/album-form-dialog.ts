@@ -11,6 +11,7 @@ import { GaleriaAlbumCreate, GaleriaAlbumRead } from '../../../../core/models/ga
 import { CommunityService } from '../../../../core/services/community.service';
 import { EventService } from '../../../../core/services/event.service';
 import { GalleryService } from '../../../../core/services/gallery.service';
+import { protectDialogDraft } from '../../../../shared/components/confirm-dialog/confirm-discard';
 
 export interface AlbumFormDialogData {
   album?: GaleriaAlbumRead;
@@ -50,6 +51,8 @@ export class AlbumFormDialog implements OnInit {
     evento_id: [this.data.album?.evento_id ?? ''],
     comunidade_id: [this.data.album?.comunidade_id ?? ''],
   });
+
+  private readonly syncDismiss = protectDialogDraft(this.dialogRef, this.form, () => this.saving());
 
   get isEdit(): boolean {
     return !!this.data.album;
@@ -110,7 +113,7 @@ export class AlbumFormDialog implements OnInit {
 
   private setSaving(saving: boolean): void {
     this.saving.set(saving);
-    // Impede fechar com Esc ou clique fora durante o envio.
-    this.dialogRef.disableClose = saving;
+    // Durante o envio, Esc e clique fora não fazem nada; com texto digitado, perguntam.
+    this.syncDismiss();
   }
 }
