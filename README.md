@@ -27,8 +27,8 @@ Tudo é servido como uma única SPA (Angular standalone components, sem NgModule
 
 ## Stack
 
-- **Angular 21** (standalone components, signals para estado, sem NgRx) + **Angular CDK/Material**
-- **TypeScript 5.9**
+- **Angular 22** (standalone components, signals para estado, sem NgRx) + **Angular CDK/Material**
+- **TypeScript 6.0**
 - **RxJS** para streams assíncronos (HTTP, formulários reativos)
 - **Chart.js** + **ng2-charts** para os gráficos da tela de Métricas
 - **Vitest** (via `@angular/build:unit-test`) para testes unitários, ambiente `jsdom`
@@ -90,7 +90,7 @@ src/app/
 
 ## Pré-requisitos
 
-- **Node.js** compatível com Angular 21 (recomendado: Node 22 LTS — é a versão usada no CI)
+- **Node.js** compatível com Angular 22 (recomendado: Node 22 LTS — é a versão usada no CI)
 - **npm 11+** (o projeto já fixa a versão via `packageManager` no `package.json`)
 
 ## Configuração
@@ -111,6 +111,8 @@ Ambos expõem:
 }
 ```
 
+> **Atenção:** hoje os dois arquivos apontam para a **mesma API da produção**. Rodar o painel localmente e entrar com uma conta real lê e altera dados reais: criar, editar, aprovar, recusar ou excluir algo pelo `npm start` afeta o site público. Para testar fluxos que escrevem dados, use uma conta e eventos de teste, ou simule a API no navegador.
+
 O Umami (analytics) não usa variável de ambiente — é uma tag `<script>` fixa em `src/index.html` com o `data-website-id` do projeto.
 
 ## Rodando localmente
@@ -129,12 +131,16 @@ Acesse `http://localhost:4200/`. A aplicação recarrega automaticamente a cada 
 | `npm start` | `ng serve` | Sobe o servidor de desenvolvimento |
 | `npm run build` | `ng build` | Build de produção em `dist/` |
 | `npm run watch` | `ng build --watch --configuration development` | Build de desenvolvimento em modo watch |
-| `npm test` | `ng test` | Roda os testes unitários (Vitest) |
+| `npm test` | `ng test` | Roda os testes unitários (Vitest) em modo watch; use `npm test -- --watch=false` para rodar uma vez |
 | `npm run lint` | `ng lint` | Roda o ESLint sobre `.ts` e `.html` |
 
 ## Testes e qualidade
 
-- **Testes unitários**: `npm test` (Vitest, ambiente `jsdom`, configurado via `angular.json`, sem arquivo `vitest.config.ts` separado). Cobertura hoje é mínima — vale contribuir com specs ao mexer em services/componentes.
+- **Testes unitários**: Vitest em ambiente `jsdom`, rodado pelo `ng test` (builder `@angular/build:unit-test`, configurado no `angular.json`, sem `vitest.config.ts` separado). Os specs ficam ao lado do código (`*.spec.ts`).
+  - `npm test` roda em modo watch, refazendo os testes a cada alteração.
+  - `npm test -- --watch=false` roda uma vez e sai; é o que o CI usa.
+  - `npx ng test --watch=false --include src/app/core/guards/guards.spec.ts` roda um arquivo só.
+- **O que já tem teste**: guards e matriz de permissões dos quatro papéis, interceptor de erro e sessão, cache e limpeza do `EventService`, regras de quem pode editar, publicar, revisar e excluir evento, salvamento do formulário de evento, utilitários de data e slug, e os estados de erro das telas. Ao mexer em service ou componente, acrescente o spec correspondente.
 - **Lint**: `npm run lint` (ESLint + `angular-eslint`, regras para `.ts` e templates `.html`).
 - **E2E**: não configurado — o Angular CLI não vem com um framework de e2e por padrão.
 - Todo PR roda build + test + lint automaticamente via CI (veja a seção de CI/CD abaixo).
