@@ -537,7 +537,7 @@ export class EventForm implements OnInit, OnDestroy, PendingChanges {
 
   unsavedChangesMessage(): string {
     if (this.saving()) {
-      return 'O evento ainda está sendo salvo. Se sair agora, o salvamento continua.';
+      return 'O evento ainda está sendo salvo. Espere terminar para saber se tudo foi salvo.';
     }
     if (this.partialSaveMissing && this.draftKey() === this.partialSaveDraft) {
       const what = this.isEdit
@@ -777,7 +777,11 @@ export class EventForm implements OnInit, OnDestroy, PendingChanges {
     const reason = formatApiErrorDetail(detail, '').replace(/\.$/, '');
     const what = this.isEdit ? 'Evento atualizado' : 'Evento criado';
     this.notification.showNotification(
-      `${what}, mas não foi possível ${missing}.${reason ? ` ${reason}.` : ''} Salve de novo para concluir.`,
+      `${what}, mas não foi possível ${missing}.${reason ? ` ${reason}.` : ''} ${
+        this.destroyed
+          ? `Abra "${this.form.controls.nome.value}" para concluir.`
+          : 'Salve de novo para concluir.'
+      }`,
       'error',
     );
   }

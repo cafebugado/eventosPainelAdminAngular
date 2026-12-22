@@ -133,7 +133,7 @@ export class TagForm implements OnInit, OnDestroy, PendingChanges {
 
   unsavedChangesMessage(): string {
     if (this.saving()) {
-      return 'A tag ainda está sendo salva. Se sair agora, o salvamento continua.';
+      return 'A tag ainda está sendo salva. Espere terminar para saber se foi salva.';
     }
     return this.isEdit
       ? 'As alterações nesta tag ainda não foram salvas e serão perdidas.'

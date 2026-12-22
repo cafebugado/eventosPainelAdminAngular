@@ -307,6 +307,24 @@ describe('EventForm (salvar)', () => {
       expect(spies.navigate).not.toHaveBeenCalled();
     });
 
+    it('saiu durante o salvamento e as tags falharam: o aviso diz qual evento abrir', () => {
+      const { component, fixture, spies } = setup();
+      fillNewEvent(component);
+      const pending = new Subject<EventoRead>();
+      spies.create.mockReturnValue(pending);
+      spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
+
+      component.onSubmit();
+      fixture.destroy();
+      pending.next({ ...EVENT, imagem: null });
+      pending.complete();
+
+      expect(spies.notify.mock.calls.at(-1)?.[0]).toMatch(
+        /Evento criado, mas não foi possível salvar as tags\. Abra "Meetup Angular" para concluir/,
+      );
+      expect(spies.navigate).not.toHaveBeenCalled();
+    });
+
     it('depois de um salvamento parcial, uma nova alteração não salva volta ao aviso normal', () => {
       const { component, spies } = setup('meetup-angular');
       spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
