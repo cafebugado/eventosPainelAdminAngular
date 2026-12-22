@@ -1,10 +1,52 @@
+@use '@angular/material' as mat;
+
+// Cabeçalho da página: título à esquerda, ação principal à direita.
 @mixin page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
+
+  h1 {
+    margin: 0;
+    font: var(--mat-sys-headline-small);
+    font-weight: 500;
+  }
+}
+
+// Voltar é navegação, não ação: botão de texto neutro, acima do título.
+@mixin back-button {
+  align-self: flex-start;
+  margin: -8px 0 8px -12px;
+
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--mat-sys-on-surface-variant),
+      text-state-layer-color: var(--mat-sys-on-surface),
+    )
+  );
+}
+
+// Card de item (`mat-card appearance="outlined"`): superfície elevada com
+// linha fina e raio de card.
+@mixin outlined-card {
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--mat-sys-surface-container-low),
+      outlined-container-shape: var(--app-radius-card),
+      outlined-outline-color: var(--mat-sys-outline-variant),
+    )
+  );
+}
+
+// Largura do formulário dentro de um diálogo, sem estourar no celular.
+@mixin dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(400px, calc(80vw - 48px));
 }
 
 @mixin loading-container {

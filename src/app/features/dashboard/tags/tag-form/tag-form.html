@@ -1,7 +1,7 @@
 <div class="tag-form-page">
   <button
-    mat-flat-button
-    class="primary-action-button back-action-button"
+    mat-button
+    class="back-action-button"
     type="button"
     (click)="goBack()"
   >
@@ -35,7 +35,7 @@
             <mat-error>A cor é obrigatória</mat-error>
           }
         </mat-form-field>
-        <span class="tag-swatch" [style.background]="form.controls.cor.value"></span>
+        <span class="tag-swatch" [style.background]="form.controls.cor.value" aria-hidden="true"></span>
       </div>
 
       <div class="form-actions">

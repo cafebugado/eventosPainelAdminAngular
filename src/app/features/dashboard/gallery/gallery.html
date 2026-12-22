@@ -2,7 +2,7 @@
   <h1>Galeria</h1>
   <button mat-flat-button class="primary-action-button" (click)="openCreateDialog()">
     <mat-icon>add</mat-icon>
-    Novo Álbum
+    Novo álbum
   </button>
 </div>
 
@@ -13,10 +13,10 @@
 } @else {
   <div class="albums-list">
     @for (album of albums(); track album.id) {
-      <mat-card class="album-card">
+      <mat-card appearance="outlined" class="album-card">
         <mat-card-header>
           <mat-card-title>{{ albumTitle(album) }}</mat-card-title>
-          <button mat-icon-button (click)="deleteAlbum(album)" aria-label="Excluir álbum">
+          <button mat-icon-button class="item-action" (click)="deleteAlbum(album)" [attr.aria-label]="'Excluir álbum ' + albumTitle(album)">
             <mat-icon>delete</mat-icon>
           </button>
         </mat-card-header>
@@ -31,18 +31,18 @@
                 </button>
               </div>
             } @empty {
-              <p class="empty-message">Nenhuma foto neste álbum.</p>
+              <p class="empty-message">Nenhuma foto neste álbum</p>
             }
           </div>
 
           <div class="add-photo-row">
             <button mat-stroked-button (click)="fileInput.click()">
-              <mat-icon>upload</mat-icon>
+              <mat-icon aria-hidden="true">upload</mat-icon>
               Enviar foto
             </button>
             <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelected(album, $event)" />
 
-            <mat-form-field appearance="outline" class="url-field">
+            <mat-form-field appearance="outline" class="url-field" subscriptSizing="dynamic">
               <mat-label>URL da foto</mat-label>
               <input
                 matInput
@@ -52,14 +52,14 @@
               />
             </mat-form-field>
             <button mat-stroked-button (click)="addPhotoByUrl(album)">
-              <mat-icon>add</mat-icon>
+              <mat-icon aria-hidden="true">add</mat-icon>
               Adicionar
             </button>
           </div>
         </mat-card-content>
       </mat-card>
     } @empty {
-      <p class="empty-message">Nenhum álbum cadastrado.</p>
+      <p class="empty-message">Nenhum álbum cadastrado</p>
     }
   </div>
 }

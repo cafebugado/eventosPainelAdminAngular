@@ -2,7 +2,7 @@
   <h1>Contribuintes</h1>
   <button mat-flat-button class="primary-action-button" (click)="openCreateDialog()">
     <mat-icon>add</mat-icon>
-    Novo Contribuinte
+    Novo contribuinte
   </button>
 </div>
 
@@ -13,7 +13,7 @@
 } @else {
   <div class="contributors-grid">
     @for (contributor of contributors(); track contributor.id) {
-      <mat-card class="contributor-card">
+      <mat-card appearance="outlined" class="contributor-card">
         <mat-card-content>
           @if (contributor.avatar_url) {
             <img [src]="contributor.avatar_url" [alt]="contributor.nome || contributor.github_username" class="avatar" loading="lazy" />
@@ -23,32 +23,32 @@
             <span class="contributor-username">{{ '@' + contributor.github_username }}</span>
           </div>
           <div class="contributor-links">
-            <a [href]="'https://github.com/' + contributor.github_username" target="_blank" rel="noopener" matTooltip="GitHub">
-              <mat-icon>code</mat-icon>
+            <a [href]="'https://github.com/' + contributor.github_username" target="_blank" rel="noopener" matTooltip="GitHub" [attr.aria-label]="'GitHub de ' + (contributor.nome || contributor.github_username)">
+              <mat-icon aria-hidden="true">code</mat-icon>
             </a>
             @if (contributor.linkedin_url) {
-              <a [href]="contributor.linkedin_url" target="_blank" rel="noopener" matTooltip="LinkedIn">
-                <mat-icon>work</mat-icon>
+              <a [href]="contributor.linkedin_url" target="_blank" rel="noopener" matTooltip="LinkedIn" [attr.aria-label]="'LinkedIn de ' + (contributor.nome || contributor.github_username)">
+                <mat-icon aria-hidden="true">work</mat-icon>
               </a>
             }
             @if (contributor.portfolio_url) {
-              <a [href]="contributor.portfolio_url" target="_blank" rel="noopener" matTooltip="Portfolio">
-                <mat-icon>language</mat-icon>
+              <a [href]="contributor.portfolio_url" target="_blank" rel="noopener" matTooltip="Portfólio" [attr.aria-label]="'Portfólio de ' + (contributor.nome || contributor.github_username)">
+                <mat-icon aria-hidden="true">language</mat-icon>
               </a>
             }
           </div>
         </mat-card-content>
         <mat-card-actions align="end">
-          <button mat-icon-button (click)="openEditDialog(contributor)" aria-label="Editar">
+          <button mat-icon-button class="item-action" (click)="openEditDialog(contributor)" [attr.aria-label]="'Editar ' + (contributor.nome || contributor.github_username)">
             <mat-icon>edit</mat-icon>
           </button>
-          <button mat-icon-button (click)="deleteContributor(contributor)" aria-label="Excluir">
+          <button mat-icon-button class="item-action" (click)="deleteContributor(contributor)" [attr.aria-label]="'Excluir ' + (contributor.nome || contributor.github_username)">
             <mat-icon>delete</mat-icon>
           </button>
         </mat-card-actions>
       </mat-card>
     } @empty {
-      <p class="empty-message">Nenhum contribuinte cadastrado.</p>
+      <p class="empty-message">Nenhum contribuinte cadastrado</p>
     }
   </div>
 }

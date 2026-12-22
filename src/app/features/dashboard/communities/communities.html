@@ -2,7 +2,7 @@
   <h1>Comunidades</h1>
   <button mat-flat-button class="primary-action-button" (click)="openCreateDialog()">
     <mat-icon>add</mat-icon>
-    Nova Comunidade
+    Nova comunidade
   </button>
 </div>
 
@@ -13,22 +13,21 @@
 } @else {
   <div class="communities-grid">
     @for (community of communities(); track community.id) {
-      <mat-card class="community-card">
+      <mat-card appearance="outlined" class="community-card">
         <mat-card-content>
-          <mat-icon class="community-icon">groups</mat-icon>
           <span class="community-name">{{ community.nome }}</span>
         </mat-card-content>
         <mat-card-actions align="end">
-          <button mat-icon-button (click)="openEditDialog(community)" aria-label="Editar">
+          <button mat-icon-button class="item-action" (click)="openEditDialog(community)" [attr.aria-label]="'Editar comunidade ' + community.nome">
             <mat-icon>edit</mat-icon>
           </button>
-          <button mat-icon-button (click)="deleteCommunity(community)" aria-label="Excluir">
+          <button mat-icon-button class="item-action" (click)="deleteCommunity(community)" [attr.aria-label]="'Excluir comunidade ' + community.nome">
             <mat-icon>delete</mat-icon>
           </button>
         </mat-card-actions>
       </mat-card>
     } @empty {
-      <p class="empty-message">Nenhuma comunidade cadastrada.</p>
+      <p class="empty-message">Nenhuma comunidade cadastrada</p>
     }
   </div>
 }

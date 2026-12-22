@@ -2,11 +2,6 @@
 
 .page-header {
   @include page.page-header;
-
-  h1 {
-    margin: 0;
-    font: var(--mat-sys-headline-small);
-  }
 }
 
 .loading-container {
@@ -15,28 +10,53 @@
 
 .tags-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
 }
 
 .tag-card {
+  @include page.outlined-card;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+
   mat-card-content {
     display: flex;
+    flex: 1;
     align-items: center;
     gap: 12px;
+    min-width: 0;
+    padding: 0;
+  }
+
+  mat-card-actions {
+    min-height: auto;
+    padding: 0;
   }
 }
 
+// A cor é a escolhida para a tag; aqui só mostramos.
 .tag-swatch {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--mat-sys-outline-variant);
 }
 
 .tag-name {
-  font: var(--mat-sys-body-large);
+  overflow: hidden;
+  font: var(--mat-sys-body-medium);
   font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-action {
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .empty-message {

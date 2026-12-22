@@ -2,11 +2,6 @@
 
 .page-header {
   @include page.page-header;
-
-  h1 {
-    margin: 0;
-    font: var(--mat-sys-headline-small);
-  }
 }
 
 .loading-container {
@@ -15,25 +10,42 @@
 
 .communities-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
 }
 
 .community-card {
+  @include page.outlined-card;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+
   mat-card-content {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+  }
+
+  mat-card-actions {
+    min-height: auto;
+    padding: 0;
   }
 }
 
-.community-icon {
-  color: var(--mat-sys-primary);
+.community-name {
+  display: block;
+  overflow: hidden;
+  font: var(--mat-sys-body-medium);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.community-name {
-  font: var(--mat-sys-body-large);
-  font-weight: 500;
+.item-action {
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .empty-message {

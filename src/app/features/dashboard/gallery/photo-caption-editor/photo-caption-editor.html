@@ -1,10 +1,16 @@
 @if (editing()) {
   <div class="caption-edit">
-    <input class="caption-input" [(ngModel)]="draft" (keyup.enter)="confirm()" (keyup.escape)="cancel()" />
+    <input
+      class="caption-input"
+      aria-label="Legenda da foto"
+      [(ngModel)]="draft"
+      (keyup.enter)="confirm()"
+      (keyup.escape)="cancel()"
+    />
     <button mat-icon-button (click)="confirm()" aria-label="Salvar legenda">
       <mat-icon>check</mat-icon>
     </button>
-    <button mat-icon-button (click)="cancel()" aria-label="Cancelar">
+    <button mat-icon-button (click)="cancel()" aria-label="Cancelar edição da legenda">
       <mat-icon>close</mat-icon>
     </button>
   </div>
@@ -15,6 +21,6 @@
     } @else {
       <span class="caption-placeholder">Adicionar legenda</span>
     }
-    <mat-icon>edit</mat-icon>
+    <mat-icon aria-hidden="true">edit</mat-icon>
   </button>
 }
