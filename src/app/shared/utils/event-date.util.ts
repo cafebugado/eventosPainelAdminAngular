@@ -5,7 +5,10 @@ export function parseEventDate(value: string | null | undefined): Date | null {
   if (!value) return null;
   const [day, month, year] = value.split('/').map(Number);
   if (!day || !month || !year) return null;
-  return new Date(year, month - 1, day);
+  const date = new Date(year, month - 1, day);
+  // O Date corrige sozinho datas impossíveis (31/02 vira 03/03); aqui elas são inválidas.
+  if (date.getDate() !== day || date.getMonth() !== month - 1) return null;
+  return date;
 }
 
 /** Converte data_evento (DD/MM/YYYY) para um objeto Date, para popular o Datepicker. */

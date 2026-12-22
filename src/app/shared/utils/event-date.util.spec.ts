@@ -55,6 +55,14 @@ describe('event-date.util', () => {
       expect(day(parseEventDate('05/01/2026')!)).toBe('05/01/2026');
     });
 
+    it('data impossível não vira outra data', () => {
+      expect(parseEventDate('31/02/2026')).toBeNull();
+      expect(parseEventDate('29/02/2026')).toBeNull();
+      expect(parseEventDate('32/01/2026')).toBeNull();
+      expect(parseEventDate('10/13/2026')).toBeNull();
+      expect(day(parseEventDate('29/02/2028')!)).toBe('29/02/2028');
+    });
+
     it('data vazia ou em outro formato não vira data', () => {
       expect(parseEventDate('')).toBeNull();
       expect(parseEventDate(null)).toBeNull();
