@@ -8,8 +8,10 @@
 
 @if (loading()) {
   <div class="loading-container">
-    <mat-spinner diameter="40" />
+    <mat-spinner diameter="40" aria-label="Carregando" />
   </div>
+} @else if (loadError()) {
+  <app-load-error message="Não foi possível carregar as tags" (retry)="load()" />
 } @else {
   <div class="tags-grid">
     @for (tag of tags(); track tag.id) {

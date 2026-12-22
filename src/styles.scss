@@ -77,8 +77,9 @@ html {
   --app-on-accent: #1c1a17;
   --app-accent-ink: var(--mat-sys-primary);
   --app-text-muted: light-dark(#78716c, #8a847d);
-  --app-success: light-dark(#15803d, #4cc38a);
-  --app-warning: light-dark(#a16207, #e2b340);
+  // Tons do claro escurecidos para texto em selo passar de 4,5:1 (antes 4,27 e 3,94).
+  --app-success: light-dark(#166534, #4cc38a);
+  --app-warning: light-dark(#854d0e, #e2b340);
   --app-destructive: #dc2626;
   --app-on-destructive: #ffffff;
   --app-focus-ring: light-dark(#b34700, #ff6b00);

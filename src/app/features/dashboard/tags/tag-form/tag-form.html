@@ -15,7 +15,7 @@
 
   @if (loading()) {
     <div class="loading-container">
-      <mat-spinner diameter="40" />
+      <mat-spinner diameter="40" aria-label="Carregando" />
     </div>
   } @else {
     <form [formGroup]="form" class="tag-form">
@@ -59,7 +59,7 @@
           (click)="onSubmit()"
         >
           @if (saving()) {
-            <mat-spinner diameter="20" class="save-spinner" />
+            <mat-spinner diameter="20" class="save-spinner" role="presentation" aria-hidden="true" />
             <span>Salvando tag...</span>
           } @else {
             {{ isEdit ? 'Salvar' : 'Cadastrar tag' }}

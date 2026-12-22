@@ -1,4 +1,15 @@
+@use '@angular/material' as mat;
+
 .full-width {
   width: 100%;
   min-width: min(360px, 70vw);
+}
+
+// Spinner na cor do texto do botão, como nos outros diálogos.
+.save-spinner {
+  @include mat.progress-spinner-overrides(
+    (
+      active-indicator-color: currentColor,
+    )
+  );
 }

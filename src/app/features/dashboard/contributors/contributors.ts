@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -14,10 +14,12 @@ import {
   ContributorFormDialogData,
   ContributorFormDialogResult,
 } from './contributor-form-dialog/contributor-form-dialog';
+import { LoadError } from '../../../shared/components/load-error/load-error';
 
 @Component({
   selector: 'app-contributors',
   imports: [
+    LoadError,
     MatButtonModule,
     MatCardModule,
     MatIconModule,
@@ -35,9 +37,15 @@ export class Contributors implements OnInit {
 
   readonly contributors = this.contributorService.contributors;
   readonly loading = this.contributorService.loading;
+  readonly loadError = signal(false);
 
   ngOnInit(): void {
-    this.contributorService.getContributors().subscribe();
+    this.load();
+  }
+
+  load(): void {
+    this.loadError.set(false);
+    this.contributorService.getContributors().subscribe({ error: () => this.loadError.set(true) });
   }
 
   openCreateDialog(): void {
@@ -62,7 +70,7 @@ export class Contributors implements OnInit {
         data.contributor ? 'Contribuinte atualizado com sucesso' : 'Contribuinte criado com sucesso',
         'success',
       );
-      this.contributorService.getContributors().subscribe();
+      this.load();
     });
   }
 
@@ -80,7 +88,7 @@ export class Contributors implements OnInit {
       this.contributorService.deleteContributor(contributor.id).subscribe({
         next: () => {
           this.notification.showNotification('Contribuinte excluído com sucesso', 'success');
-          this.contributorService.getContributors().subscribe();
+          this.load();
         },
       });
     });

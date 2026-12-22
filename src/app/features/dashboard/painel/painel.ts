@@ -18,6 +18,7 @@ import {
   getWeekRange,
   parseEventDate,
 } from '../../../shared/utils/event-date.util';
+import { LoadError } from '../../../shared/components/load-error/load-error';
 
 const PUBLIC_EVENTS_BASE_URL = 'https://eventos.cafebugado.com.br/eventos/';
 
@@ -43,6 +44,7 @@ const AUDIT_ENTITY_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-painel',
   imports: [
+    LoadError,
     DatePipe,
     MatButtonModule,
     MatCardModule,
@@ -61,6 +63,7 @@ export class Painel implements OnInit {
   readonly roleService = inject(RoleService);
 
   readonly summaryLoading = signal(false);
+  readonly summaryError = signal(false);
 
   readonly eventCounts = signal<DashboardEventCounts | null>(null);
   readonly communitiesCount = signal<number | null>(null);
@@ -103,8 +106,9 @@ export class Painel implements OnInit {
     this.loadSummary();
   }
 
-  private loadSummary(): void {
+  loadSummary(): void {
     this.summaryLoading.set(true);
+    this.summaryError.set(false);
     this.dashboardService.getSummary().subscribe({
       next: (summary) => {
         this.eventCounts.set(summary.eventos);
@@ -118,7 +122,10 @@ export class Painel implements OnInit {
         this.auditUsers.set(summary.atividade_usuarios);
         this.summaryLoading.set(false);
       },
-      error: () => this.summaryLoading.set(false),
+      error: () => {
+        this.summaryLoading.set(false);
+        this.summaryError.set(true);
+      },
     });
   }
 

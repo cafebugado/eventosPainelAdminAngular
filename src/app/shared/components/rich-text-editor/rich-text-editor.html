@@ -1,18 +1,18 @@
 <div class="rich-text-editor" [class.disabled]="disabled">
   <div class="toolbar">
-    <button mat-icon-button type="button" matTooltip="Negrito" (click)="applyBold()">
+    <button mat-icon-button type="button" matTooltip="Negrito" aria-label="Negrito" (click)="applyBold()">
       <mat-icon>format_bold</mat-icon>
     </button>
-    <button mat-icon-button type="button" matTooltip="Itálico" (click)="applyItalic()">
+    <button mat-icon-button type="button" matTooltip="Itálico" aria-label="Itálico" (click)="applyItalic()">
       <mat-icon>format_italic</mat-icon>
     </button>
-    <button mat-icon-button type="button" matTooltip="Lista" (click)="applyUnorderedList()">
+    <button mat-icon-button type="button" matTooltip="Lista" aria-label="Lista" (click)="applyUnorderedList()">
       <mat-icon>format_list_bulleted</mat-icon>
     </button>
-    <button mat-icon-button type="button" matTooltip="Lista numerada" (click)="applyOrderedList()">
+    <button mat-icon-button type="button" matTooltip="Lista numerada" aria-label="Lista numerada" (click)="applyOrderedList()">
       <mat-icon>format_list_numbered</mat-icon>
     </button>
-    <button mat-icon-button type="button" matTooltip="Link" (click)="applyLink()">
+    <button mat-icon-button type="button" matTooltip="Link" aria-label="Link" (click)="applyLink()">
       <mat-icon>link</mat-icon>
     </button>
   </div>

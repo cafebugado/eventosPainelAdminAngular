@@ -13,10 +13,12 @@ import { RoleService } from '../../../core/services/role.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { RoleLabelPipe } from '../../../shared/pipes/role-label.pipe';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { LoadError } from '../../../shared/components/load-error/load-error';
 
 @Component({
   selector: 'app-users',
   imports: [
+    LoadError,
     MatButtonModule,
     MatChipsModule,
     MatFormFieldModule,
@@ -39,6 +41,7 @@ export class Users implements OnInit {
   readonly roles: Role[] = ['super_admin', 'admin', 'moderador', 'participante'];
   readonly users = signal<UserRoleRead[]>([]);
   readonly loading = signal(false);
+  readonly loadError = signal(false);
   readonly columns = ['nome', 'email', 'role', 'acoes'];
 
   readonly currentUserId = this.authService.currentUser()?.id;
@@ -48,14 +51,18 @@ export class Users implements OnInit {
     this.loadUsers();
   }
 
-  private loadUsers(): void {
+  loadUsers(): void {
     this.loading.set(true);
+    this.loadError.set(false);
     this.roleService.getUsers().subscribe({
       next: (users) => {
         this.users.set(users);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.loadError.set(true);
+      },
     });
   }
 

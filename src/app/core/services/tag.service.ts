@@ -1,9 +1,11 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { withRetry } from '../http/api-client';
+import { SKIP_ERROR_NOTIFICATION } from '../http/error-notification.context';
 import { EventTagsMap, SetEventTagsRequest, TagCreate, TagRead, TagUpdate } from '../models/tag.model';
+import { SessionDataService } from './session-data.service';
 
 @Injectable({ providedIn: 'root' })
 export class TagService {
@@ -12,6 +14,10 @@ export class TagService {
 
   readonly tags = signal<TagRead[]>([]);
   readonly loading = signal(false);
+
+  constructor() {
+    inject(SessionDataService).register(() => this.tags.set([]));
+  }
 
   getTags(): Observable<TagRead[]> {
     this.loading.set(true);
@@ -46,7 +52,10 @@ export class TagService {
 
   setEventTags(eventId: string, tagIds: string[]): Observable<TagRead[]> {
     const body: SetEventTagsRequest = { tag_ids: tagIds };
-    return this.http.put<TagRead[]>(`${this.baseUrl}/events/${eventId}/tags`, body);
+    // Usado só ao salvar evento, que explica a falha; o aviso genérico seria duplicado.
+    return this.http.put<TagRead[]>(`${this.baseUrl}/events/${eventId}/tags`, body, {
+      context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true),
+    });
   }
 
   getAllEventTags(): Observable<EventTagsMap> {

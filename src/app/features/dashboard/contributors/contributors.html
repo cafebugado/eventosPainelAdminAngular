@@ -8,8 +8,10 @@
 
 @if (loading()) {
   <div class="loading-container">
-    <mat-spinner diameter="40" />
+    <mat-spinner diameter="40" aria-label="Carregando" />
   </div>
+} @else if (loadError()) {
+  <app-load-error message="Não foi possível carregar os contribuintes" (retry)="load()" />
 } @else {
   <div class="contributors-grid">
     @for (contributor of contributors(); track contributor.id) {

@@ -7,6 +7,7 @@ import { NotificationService } from '../../shared/services/notification.service'
 import { SKIP_ERROR_NOTIFICATION } from '../http/error-notification.context';
 import { AuthService } from '../services/auth.service';
 import { errorInterceptor } from './error.interceptor';
+import * as Sentry from '@sentry/angular';
 
 describe('errorInterceptor', () => {
   let http: HttpClient;
@@ -60,6 +61,17 @@ describe('errorInterceptor', () => {
   it('não notifica quando a requisição usa SKIP_ERROR_NOTIFICATION', () => {
     failWith({ detail: 'x' }, 422, 'Unprocessable Content', new HttpContext().set(SKIP_ERROR_NOTIFICATION, true));
 
+    expect(showNotification).not.toHaveBeenCalled();
+  });
+
+  it('registra 5xx no Sentry mesmo quando a tela trata a mensagem', () => {
+    // Observa o escopo global do Sentry em vez de mockar o módulo: o bundle de
+    // testes pode ter mais de uma cópia do pacote, e o escopo é o mesmo para todas.
+    const capture = vi.spyOn(Sentry.getCurrentScope(), 'captureException');
+    failWith({ detail: 'x' }, 500, 'Internal Server Error', new HttpContext().set(SKIP_ERROR_NOTIFICATION, true));
+
+    expect(capture).toHaveBeenCalled();
+    capture.mockRestore();
     expect(showNotification).not.toHaveBeenCalled();
   });
 });

@@ -36,6 +36,7 @@ import { Pagination } from '../../../shared/components/pagination/pagination';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { isoDateToDisplay, parseEventDate } from '../../../shared/utils/event-date.util';
 import { environment } from '../../../../environments/environment';
+import { LoadError } from '../../../shared/components/load-error/load-error';
 
 type EventoListFilter = EventoStatus | 'ativos' | 'inativos' | 'todos' | 'meus_eventos';
 
@@ -81,6 +82,7 @@ const EVENT_FILTERS: Record<
 @Component({
   selector: 'app-eventos',
   imports: [
+    LoadError,
     DatePipe,
     FormsModule,
     MatButtonModule,
@@ -128,6 +130,7 @@ export class Eventos implements OnInit {
   readonly currentPage = signal(1);
   private readonly reloadKey = signal(0);
   private readonly hasLoadedEventsPage = signal(false);
+  readonly loadError = signal(false);
 
   private readonly breakpointObserver = inject(BreakpointObserver);
 
@@ -176,6 +179,7 @@ export class Eventos implements OnInit {
     const filters = EVENT_FILTERS[this.statusFilter()];
     const isParticipant = this.isParticipant();
     this.hasLoadedEventsPage.set(false);
+    this.loadError.set(false);
     const subscription = this.eventService
       .getEventsPage({
         page: this.currentPage(),
@@ -189,11 +193,16 @@ export class Eventos implements OnInit {
       })
       .subscribe({
         next: () => this.hasLoadedEventsPage.set(true),
+        error: () => this.loadError.set(true),
       });
 
     this.reloadKey();
     onCleanup(() => subscription.unsubscribe());
   });
+
+  retryLoad(): void {
+    this.reloadKey.update((key) => key + 1);
+  }
 
   ngOnInit(): void {
     this.searchInput$

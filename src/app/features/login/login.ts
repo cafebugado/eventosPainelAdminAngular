@@ -105,7 +105,7 @@ export class Login {
       error: (error) => {
         this.loading.set(false);
         const detail = error?.error?.detail;
-        if (detail === 'Invalid login credentials') {
+        if (detail === 'Invalid login credentials' || detail === 'Credenciais invalidas') {
           this.errorMessage.set('Email ou senha incorretos');
         } else if (typeof detail === 'string') {
           this.errorMessage.set(detail);

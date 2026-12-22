@@ -20,12 +20,14 @@ import { AuditAction, AuditLogRead, AuditUser } from '../../../core/models/audit
 import { AuditService } from '../../../core/services/audit.service';
 import { Pagination } from '../../../shared/components/pagination/pagination';
 import { AuditDetailDialog } from './audit-detail-dialog/audit-detail-dialog';
+import { LoadError } from '../../../shared/components/load-error/load-error';
 
 const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-audit-log',
   imports: [
+    LoadError,
     DatePipe,
     FormsModule,
     MatButtonModule,
@@ -61,6 +63,7 @@ export class AuditLog implements OnInit {
   readonly logs = signal<AuditLogRead[]>([]);
   readonly total = signal(0);
   readonly loading = signal(false);
+  readonly loadError = signal(false);
   readonly page = signal(1);
 
   readonly userIdFilter = signal('');
@@ -97,8 +100,9 @@ export class AuditLog implements OnInit {
     this.loadLogs();
   }
 
-  private loadLogs(): void {
+  loadLogs(): void {
     this.loading.set(true);
+    this.loadError.set(false);
     this.auditService
       .getAuditLogs({
         user_id: this.userIdFilter() || undefined,
@@ -115,7 +119,10 @@ export class AuditLog implements OnInit {
           this.total.set(result.total);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => {
+          this.loading.set(false);
+          this.loadError.set(true);
+        },
       });
   }
 
