@@ -289,6 +289,35 @@ describe('EventForm (salvar)', () => {
       );
     });
 
+    it('depois de um salvamento parcial, uma nova alteração não salva volta ao aviso normal', () => {
+      const { component, spies } = setup('meetup-angular');
+      spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
+      component.form.controls.horario.setValue('20:00');
+      component.onSubmit();
+      expect(component.unsavedChangesMessage()).toMatch(/já foram salvas, mas não foi possível/);
+
+      component.form.controls.nome.setValue('Meetup Angular renomeado');
+
+      expect(component.hasUnsavedChanges()).toBe(true);
+      expect(component.unsavedChangesMessage()).toMatch(
+        /alterações neste evento ainda não foram salvas/,
+      );
+    });
+
+    it('criação parcial seguida de nova alteração: avisa que o evento existe e que a alteração se perde', () => {
+      const { component, spies } = setup();
+      fillNewEvent(component);
+      spies.create.mockReturnValue(of({ ...EVENT, imagem: null }));
+      spies.setTags.mockReturnValueOnce(throwError(() => ({ status: 503, error: {} })));
+      component.onSubmit();
+
+      component.form.controls.nome.setValue('Meetup Angular SP');
+
+      expect(component.unsavedChangesMessage()).toMatch(
+        /O evento já foi criado, mas as últimas alterações ainda não foram salvas/,
+      );
+    });
+
     it('edição: nada muda ao abrir; muda ao editar; não pergunta depois de excluir', () => {
       localStorage.setItem(
         'eventos_admin_session',

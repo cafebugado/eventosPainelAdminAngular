@@ -143,6 +143,8 @@ export class EventForm implements OnInit, PendingChanges {
   private createdEvent?: EventoRead;
   /** O que faltou no último salvamento parcial (tags ou imagem), para o aviso ao sair. */
   private partialSaveMissing: string | null = null;
+  /** Formulário como ficou no salvamento parcial: se mudar depois, há algo novo a perder. */
+  private partialSaveDraft = '';
   /** Salvo ou excluído: sair da tela não pede mais confirmação. */
   private leaving = false;
   private createdFieldsKey = '';
@@ -527,11 +529,14 @@ export class EventForm implements OnInit, PendingChanges {
   }
 
   unsavedChangesMessage(): string {
-    if (this.partialSaveMissing) {
+    if (this.partialSaveMissing && this.draftKey() === this.partialSaveDraft) {
       const what = this.isEdit
         ? 'As alterações do evento já foram salvas'
         : 'O evento já foi criado';
       return `${what}, mas não foi possível ${this.partialSaveMissing}. Se sair agora, ele fica assim.`;
+    }
+    if (this.createdEvent) {
+      return 'O evento já foi criado, mas as últimas alterações ainda não foram salvas e serão perdidas.';
     }
     return this.isEdit
       ? 'As alterações neste evento ainda não foram salvas e serão perdidas.'
@@ -755,6 +760,7 @@ export class EventForm implements OnInit, PendingChanges {
 
     const missing = failures.map((f) => SAVE_STEP_LABELS[f.step]).join(' e ');
     this.partialSaveMissing = missing;
+    this.partialSaveDraft = this.draftKey();
     const detail = failures
       .map((f) => (f.error as { error?: { detail?: unknown } })?.error?.detail)
       .find((d) => d !== undefined);
@@ -769,6 +775,16 @@ export class EventForm implements OnInit, PendingChanges {
   /** 401 de sessão expirada: o interceptor já avisou e deslogou, nada a acrescentar. */
   private sessionEnded(error: unknown): boolean {
     return (error as { status?: number })?.status === 401 && !this.authService.isAuthenticated();
+  }
+
+  /** Tudo o que a pessoa pode mudar na tela, para comparar dois momentos. */
+  private draftKey(): string {
+    return JSON.stringify([
+      this.form.getRawValue(),
+      this.selectedTagIds(),
+      this.selectedImageFile()?.name ?? null,
+      this.imageRemoved(),
+    ]);
   }
 
   /** Campos do evento, sem a imagem, para saber se mudaram depois da criação. */
