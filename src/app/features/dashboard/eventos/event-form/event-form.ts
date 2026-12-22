@@ -173,12 +173,20 @@ export class EventForm implements OnInit {
 
     return true;
   });
-  readonly minDate = new Date(new Date().setHours(0, 0, 0, 0));
+  minDate = new Date(new Date().setHours(0, 0, 0, 0));
+  /**
+   * Data com que o evento foi carregado na edição. Evento que já aconteceu
+   * continua editável enquanto a data não muda; só uma nova data passada é barrada.
+   */
+  private originalDateKey = '';
 
   readonly form = this.fb.nonNullable.group({
     nome: ['', Validators.required],
     descricao: [''],
-    data_evento: this.fb.control<Date | null>(null, [Validators.required, this.pastDateValidator]),
+    data_evento: this.fb.control<Date | null>(null, [
+      Validators.required,
+      (control) => this.pastDateValidator(control),
+    ]),
     dia_semana: [''],
     horario: ['', Validators.required],
     periodo: [null as (typeof this.periodos)[number] | null],
@@ -253,6 +261,10 @@ export class EventForm implements OnInit {
       error: failed,
       next: (event) => {
         this.eventId = event.id;
+        const originalDate = formatDateToInput(event.data_evento);
+        this.originalDateKey = this.getDateKey(originalDate);
+        if (originalDate && originalDate < this.minDate) this.minDate = originalDate;
+
         this.tagService.getEventTags(event.id).subscribe({
           error: failed,
           next: (tags) => {
@@ -363,6 +375,8 @@ export class EventForm implements OnInit {
 
   private pastDateValidator(control: { value: Date | null }): ValidationErrors | null {
     if (!control.value) return null;
+    if (this.originalDateKey && this.getDateKey(control.value) === this.originalDateKey)
+      return null;
     const today = new Date(new Date().setHours(0, 0, 0, 0));
     return control.value < today ? { pastDate: true } : null;
   }
@@ -548,6 +562,15 @@ export class EventForm implements OnInit {
     // `imagem: null` antes faria o backend esquecer o arquivo sem apagá-lo, e uma
     // falha na atualização deixaria o evento sem imagem.
     if (shouldDeleteImage) delete updateData.imagem;
+    // Data sem mudança não vai no PUT: o backend recusa data passada sempre que ela
+    // é enviada, o que impediria editar um evento que já aconteceu.
+    if (
+      this.isEdit &&
+      this.getDateKey(this.form.controls.data_evento.value) === this.originalDateKey
+    ) {
+      delete updateData.data_evento;
+      delete updateData.dia_semana;
+    }
 
     // Depois de uma criação incompleta, completa o mesmo evento; só atualiza os
     // campos se a pessoa mudou algo depois da criação.

@@ -99,7 +99,7 @@ describe('EventForm (salvar)', () => {
     vi.spyOn(tags, 'getEventTags').mockReturnValue(of([{ id: 't1', nome: 'Angular' } as TagRead]));
     const fixture = TestBed.createComponent(EventForm);
     fixture.detectChanges();
-    return { component: fixture.componentInstance, spies };
+    return { component: fixture.componentInstance, fixture, spies };
   }
 
   function fillNewEvent(component: EventForm) {
@@ -227,5 +227,61 @@ describe('EventForm (salvar)', () => {
     for (const req of requests) {
       expect(req.request.context.get(SKIP_ERROR_NOTIFICATION)).toBe(true);
     }
+  });
+
+  describe('data passada', () => {
+    function setupPast() {
+      const result = setup('meetup-angular');
+      const past = { ...EVENT, data_evento: '10/01/2020', dia_semana: 'Sexta', tags: [] };
+      vi.mocked(TestBed.inject(EventService).getEventBySlugOrId).mockReturnValue(of(past));
+      result.component.retryLoad();
+      result.fixture.detectChanges();
+      return result;
+    }
+
+    it('evento que já aconteceu pode ser editado sem mudar a data', () => {
+      const { component, spies } = setupPast();
+
+      component.form.controls.link.setValue('https://exemplo.test/gravacao');
+      component.onSubmit();
+
+      expect(component.form.controls.data_evento.errors).toBeNull();
+      expect(spies.update).toHaveBeenCalledTimes(1);
+      expect(spies.update.mock.calls[0][1]).toMatchObject({
+        link: 'https://exemplo.test/gravacao',
+      });
+      expect(spies.update.mock.calls[0][1]).not.toHaveProperty('data_evento');
+      expect(spies.update.mock.calls[0][1]).not.toHaveProperty('dia_semana');
+    });
+
+    it('não aceita trocar para outra data passada', () => {
+      const { component, spies } = setupPast();
+
+      component.form.controls.data_evento.setValue(new Date(2020, 0, 11));
+      component.onSubmit();
+
+      expect(component.form.controls.data_evento.hasError('pastDate')).toBe(true);
+      expect(spies.update).not.toHaveBeenCalled();
+    });
+
+    it('trocar para uma data futura manda a nova data', () => {
+      const { component, spies } = setupPast();
+
+      component.form.controls.data_evento.setValue(new Date(2099, 0, 10));
+      component.onSubmit();
+
+      expect(spies.update.mock.calls[0][1]).toMatchObject({ data_evento: '10/01/2099' });
+    });
+
+    it('na criação, data passada continua bloqueada', () => {
+      const { component, spies } = setup();
+      fillNewEvent(component);
+
+      component.form.controls.data_evento.setValue(new Date(2020, 0, 10));
+      component.onSubmit();
+
+      expect(component.form.controls.data_evento.hasError('pastDate')).toBe(true);
+      expect(spies.create).not.toHaveBeenCalled();
+    });
   });
 });
