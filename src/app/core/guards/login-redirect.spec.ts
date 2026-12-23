@@ -62,6 +62,15 @@ describe('voltar à página depois do login', () => {
     harness = await RouterTestingHarness.create();
   });
 
+  // Depois de entrar, o Login pré-carrega o painel; o teste espera esse carregamento
+  // terminar para ele não acontecer depois que o ambiente de teste foi desmontado.
+  afterEach(async () => {
+    await Promise.all([
+      import('../../features/dashboard/dashboard'),
+      import('../../features/dashboard/eventos/eventos'),
+    ]);
+  });
+
   const url = () => TestBed.inject(Router).url;
   const login = () =>
     harness.fixture.debugElement.query(By.directive(Login)).componentInstance as Login;

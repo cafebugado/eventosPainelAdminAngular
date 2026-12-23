@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, finalize, map, of, tap } from 'rxjs';
+import { Observable, finalize, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { withRetry } from '../http/api-client';
 import { SKIP_ERROR_NOTIFICATION } from '../http/error-notification.context';
@@ -27,7 +27,6 @@ export class EventService {
   readonly eventsTotal = signal(0);
   readonly loading = signal(false);
   private readonly eventPageCache = new Map<string, EventoPage>();
-  private loadedAllEvents = false;
   private readonly sessionData = inject(SessionDataService);
 
   constructor() {
@@ -35,7 +34,6 @@ export class EventService {
       this.events.set([]);
       this.pagedEvents.set([]);
       this.eventsTotal.set(0);
-      this.loadedAllEvents = false;
       this.clearEventPageCache();
     });
   }
@@ -51,7 +49,6 @@ export class EventService {
           // Resposta pedida antes de um logout não volta para a memória.
           if (generation !== this.sessionData.generation) return;
           this.events.set(events);
-          this.loadedAllEvents = true;
         },
       }),
       finalize(() => this.loading.set(false)),
@@ -164,19 +161,6 @@ export class EventService {
     });
   }
 
-  eventNameExists(nome: string, excludeId?: string): Observable<boolean> {
-    const normalizedName = this.normalizeName(nome);
-    const events$ = this.loadedAllEvents ? of(this.events()) : this.getEvents();
-
-    return events$.pipe(
-      map((events) =>
-        events.some(
-          (event) => event.id !== excludeId && this.normalizeName(event.nome) === normalizedName,
-        ),
-      ),
-    );
-  }
-
   createEvent(data: EventoCreate): Observable<EventoRead> {
     return this.http
       .post<EventoRead>(`${this.baseUrl}/events`, data, {
@@ -279,9 +263,5 @@ export class EventService {
 
   private clearEventPageCache(): void {
     this.eventPageCache.clear();
-  }
-
-  private normalizeName(value: string): string {
-    return value.trim().toLowerCase();
   }
 }
