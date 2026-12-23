@@ -31,8 +31,10 @@
         @if (isSuperAdmin && !isCurrentUser(user)) {
           <mat-form-field appearance="outline" class="role-select" subscriptSizing="dynamic">
             <mat-select
+              #roleSelect
               [value]="user.role"
-              (selectionChange)="changeRole(user, $event.value)"
+              [disabled]="isUpdating(user)"
+              (selectionChange)="changeRole(user, $event.value, roleSelect)"
               [attr.aria-label]="'Permissão de ' + (user.nome ?? user.email ?? 'usuário')"
             >
               @for (role of roles; track role) {
@@ -50,7 +52,7 @@
       <th mat-header-cell *matHeaderCellDef></th>
       <td mat-cell *matCellDef="let user">
         @if (isSuperAdmin && !isCurrentUser(user)) {
-          <button mat-icon-button class="item-action" (click)="removeRole(user)" [attr.aria-label]="'Remover acesso de ' + (user.nome ?? user.email ?? 'usuário')">
+          <button mat-icon-button class="item-action" [disabled]="isUpdating(user)" (click)="removeRole(user)" [attr.aria-label]="'Remover acesso de ' + (user.nome ?? user.email ?? 'usuário')">
             <mat-icon>person_remove</mat-icon>
           </button>
         }
@@ -58,7 +60,7 @@
     </ng-container>
 
     <tr mat-header-row *matHeaderRowDef="columns"></tr>
-    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" [attr.aria-busy]="isUpdating(row) || null"></tr>
   </table>
 
   @if (users().length === 0) {

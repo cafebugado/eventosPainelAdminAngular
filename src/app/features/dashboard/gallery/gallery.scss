@@ -80,6 +80,12 @@
   flex-wrap: wrap;
 }
 
+.upload-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .url-field {
   flex: 1;
   min-width: 200px;

@@ -1,6 +1,6 @@
 import { Component, inject, signal, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -8,6 +8,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import {
+  DEFAULT_AFTER_LOGIN,
+  REDIRECT_PARAM,
+  rememberOAuthRedirect,
+  safeRedirect,
+} from '../../core/guards/login-redirect';
 import { AuthService } from '../../core/services/auth.service';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -40,6 +46,9 @@ export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  /** Página que a pessoa tentou abrir antes de cair no login. */
+  private readonly redirect = this.route.snapshot.queryParamMap.get(REDIRECT_PARAM);
 
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -53,7 +62,7 @@ export class Login {
 
   constructor() {
     if (this.auth.isAuthenticated()) {
-      this.router.navigate(['/admin/dashboard']);
+      this.goToTarget();
       return;
     }
 
@@ -100,7 +109,7 @@ export class Login {
           localStorage.removeItem(REMEMBER_EMAIL_KEY);
         }
         preloadDashboardChunks();
-        this.router.navigate(['/admin/dashboard']);
+        this.goToTarget();
       },
       error: (error) => {
         this.loading.set(false);
@@ -119,15 +128,22 @@ export class Login {
   }
 
   loginWithGithub(): void {
+    rememberOAuthRedirect(this.redirect);
     this.auth.getOAuthUrl('github').subscribe({
       next: ({ url }) => (window.location.href = url),
     });
   }
 
   loginWithGoogle(): void {
+    rememberOAuthRedirect(this.redirect);
     this.auth.getOAuthUrl('google').subscribe({
       next: ({ url }) => (window.location.href = url),
     });
+  }
+
+  /** Volta para a página pedida; o permissionGuard continua valendo nela. */
+  private goToTarget(): void {
+    this.router.navigateByUrl(safeRedirect(this.redirect) ?? DEFAULT_AFTER_LOGIN);
   }
 
   private loadRememberedEmail(): void {

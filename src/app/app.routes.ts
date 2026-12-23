@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { permissionGuard } from './core/guards/permission.guard';
+import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'admin', pathMatch: 'full' },
@@ -45,11 +46,13 @@ export const routes: Routes = [
         path: 'eventos/novo',
         loadComponent: () =>
           import('./features/dashboard/eventos/event-form/event-form').then((m) => m.EventForm),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'eventos/:slug/editar',
         loadComponent: () =>
           import('./features/dashboard/eventos/event-form/event-form').then((m) => m.EventForm),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'eventos/:slug/revisar',
@@ -71,6 +74,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/dashboard/tags/tag-form/tag-form').then((m) => m.TagForm),
         canActivate: [permissionGuard],
+        canDeactivate: [unsavedChangesGuard],
         data: { permission: 'canManageTags' },
       },
       {
@@ -78,6 +82,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/dashboard/tags/tag-form/tag-form').then((m) => m.TagForm),
         canActivate: [permissionGuard],
+        canDeactivate: [unsavedChangesGuard],
         data: { permission: 'canManageTags' },
       },
       {

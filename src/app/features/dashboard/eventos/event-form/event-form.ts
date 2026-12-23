@@ -8,11 +8,11 @@ import {
   inject,
   signal,
   ChangeDetectionStrategy,
+  OnDestroy,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  EMPTY,
   Observable,
   catchError,
   finalize,
@@ -45,7 +45,9 @@ import { TagRead } from '../../../../core/models/tag.model';
 import { EventService } from '../../../../core/services/event.service';
 import { RoleService } from '../../../../core/services/role.service';
 import { TagService } from '../../../../core/services/tag.service';
+import { PendingChanges, warnBeforeUnload } from '../../../../core/guards/unsaved-changes.guard';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { confirmDiscard } from '../../../../shared/components/confirm-dialog/confirm-discard';
 import { LocationSelector } from '../../../../shared/components/location-selector/location-selector';
 import { RichTextEditor } from '../../../../shared/components/rich-text-editor/rich-text-editor';
 import { NotificationService } from '../../../../shared/services/notification.service';
@@ -94,8 +96,9 @@ const SAVE_STEP_LABELS: Record<SaveStep, string> = {
   templateUrl: './event-form.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './event-form.scss',
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
-export class EventForm implements OnInit {
+export class EventForm implements OnInit, OnDestroy, PendingChanges {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -124,6 +127,10 @@ export class EventForm implements OnInit {
   readonly selectedImageFile = signal<File | undefined>(undefined);
   readonly imageRemoved = signal(false);
   readonly imageError = signal<string | null>(null);
+  /** Arquivo escolhido ainda sendo lido e redimensionado; salvar espera por ele. */
+  readonly imageProcessing = signal(false);
+  /** Identifica a escolha mais recente: uma leitura antiga que termina depois é ignorada. */
+  private imageSelection = 0;
   readonly saving = signal(false);
   readonly hasCreateInformation = signal(false);
   readonly hasEditChanges = signal(false);
@@ -134,6 +141,14 @@ export class EventForm implements OnInit {
    * A próxima tentativa completa este mesmo evento em vez de criar outro.
    */
   private createdEvent?: EventoRead;
+  /** O que faltou no último salvamento parcial (tags ou imagem), para o aviso ao sair. */
+  private partialSaveMissing: string | null = null;
+  /** Formulário como ficou no salvamento parcial: se mudar depois, há algo novo a perder. */
+  private partialSaveDraft = '';
+  /** Salvo ou excluído: sair da tela não pede mais confirmação. */
+  private leaving = false;
+  /** A pessoa já saiu da tela: um salvamento que termina depois não a puxa de volta. */
+  private destroyed = false;
   private createdFieldsKey = '';
 
   readonly periodos = ['Matinal', 'Diurno', 'Vespertino', 'Noturno'] as const;
@@ -158,6 +173,7 @@ export class EventForm implements OnInit {
   readonly formActionsDisabled = computed(
     () =>
       this.saving() ||
+      this.imageProcessing() ||
       this.duplicateNameBlocked() ||
       (this.isEdit ? !this.hasEditChanges() : !this.hasCreateInformation()),
   );
@@ -236,6 +252,7 @@ export class EventForm implements OnInit {
       const imageUrl = value.trim();
 
       if (imageUrl) {
+        this.cancelImageProcessing();
         this.selectedImageFile.set(undefined);
         this.imageRemoved.set(false);
         this.imageError.set(null);
@@ -437,30 +454,59 @@ export class EventForm implements OnInit {
   onImageFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    // Esvazia o campo para que escolher o mesmo arquivo de novo dispare change.
+    input.value = '';
     if (!file) return;
 
     const result = validateImageFile(file);
     if (!result.valid) {
+      this.cancelImageProcessing();
       this.imageError.set(result.error ?? null);
       this.notification.showNotification(result.error ?? 'Imagem inválida', 'error');
+      this.updateFormActionsState();
       return;
     }
 
+    // A capa atual só é trocada quando a nova estiver pronta.
+    const selection = ++this.imageSelection;
     this.imageError.set(null);
-    this.imageRemoved.set(false);
-    this.form.controls.imagemUrl.setValue('');
+    this.imageProcessing.set(true);
+    this.updateFormActionsState();
 
-    resizeImageFile(file).then((resized) => {
-      this.selectedImageFile.set(resized);
-      this.updateFormActionsState();
+    resizeImageFile(file)
+      .then(async (resized) => ({ resized, preview: await readAsDataUrl(resized) }))
+      .then(({ resized, preview }) => {
+        if (selection !== this.imageSelection) return;
+        // Arquivo e prévia entram juntos: nada fica escolhido sem aparecer na tela.
+        this.form.controls.imagemUrl.setValue('');
+        this.imageRemoved.set(false);
+        this.selectedImageFile.set(resized);
+        this.imagePreview.set(preview);
+      })
+      .catch(() => {
+        if (selection !== this.imageSelection) return;
+        this.imageError.set(
+          'Não foi possível ler esta imagem. Escolha um arquivo JPG, PNG ou WebP. A imagem atual foi mantida.',
+        );
+      })
+      .finally(() => {
+        if (selection !== this.imageSelection) return;
+        this.imageProcessing.set(false);
+        this.updateFormActionsState();
+      });
+  }
 
-      const reader = new FileReader();
-      reader.onload = () => this.imagePreview.set(reader.result as string);
-      reader.readAsDataURL(resized);
-    });
+  /**
+   * Descarta o arquivo em andamento, que ainda não foi aplicado:
+   * a escolha seguinte (URL, remoção ou outro arquivo) vale.
+   */
+  private cancelImageProcessing(): void {
+    this.imageSelection++;
+    this.imageProcessing.set(false);
   }
 
   onRemoveImage(fileInput?: HTMLInputElement): void {
+    this.cancelImageProcessing();
     this.selectedImageFile.set(undefined);
     this.imageRemoved.set(true);
     this.imageError.set(null);
@@ -476,6 +522,42 @@ export class EventForm implements OnInit {
 
   onCancel(): void {
     this.router.navigate(['/admin/dashboard/eventos']);
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+  }
+
+  hasUnsavedChanges(): boolean {
+    if (this.leaving) return false;
+    if (this.saving() || this.createdEvent || this.imageProcessing()) return true;
+    return this.isEdit ? this.hasEditChanges() : this.hasCreateInformation();
+  }
+
+  unsavedChangesMessage(): string {
+    if (this.saving()) {
+      return 'O evento ainda está sendo salvo. Espere terminar para saber se tudo foi salvo.';
+    }
+    if (this.partialSaveMissing && this.draftKey() === this.partialSaveDraft) {
+      const what = this.isEdit
+        ? 'As alterações do evento já foram salvas'
+        : 'O evento já foi criado';
+      return `${what}, mas não foi possível ${this.partialSaveMissing}. Se sair agora, ele fica assim.`;
+    }
+    if (this.createdEvent) {
+      return 'O evento já foi criado, mas as últimas alterações ainda não foram salvas e serão perdidas.';
+    }
+    return this.isEdit
+      ? 'As alterações neste evento ainda não foram salvas e serão perdidas.'
+      : 'O novo evento ainda não foi salvo. O que você preencheu será perdido.';
+  }
+
+  confirmLeave(): Observable<boolean> {
+    return confirmDiscard(this.dialog, this.unsavedChangesMessage());
+  }
+
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
   }
 
   goBack(): void {
@@ -506,6 +588,7 @@ export class EventForm implements OnInit {
         next: () => {
           this.eventService.removeLocal(eventId);
           this.notification.showNotification('Evento excluído com sucesso', 'success');
+          this.leaving = true;
           this.router.navigate(['/admin/dashboard/eventos']);
         },
         error: () => {
@@ -536,7 +619,7 @@ export class EventForm implements OnInit {
   }
 
   onSubmit(): void {
-    if (this.saving()) return;
+    if (this.saving() || this.imageProcessing()) return;
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -589,37 +672,28 @@ export class EventForm implements OnInit {
 
     this.saving.set(true);
 
-    this.eventService
-      .eventNameExists(formData.nome, eventId)
+    // Nome repetido é conferido pela API, que responde 409 ao criar ou atualizar.
+    save$
       .pipe(
-        switchMap((exists) => {
-          if (exists) {
-            this.setDuplicateNameError();
-            return EMPTY;
-          }
-
-          return save$.pipe(
-            // Evento novo fica registrado já aqui: qualquer falha daqui em diante
-            // deve completar este evento, não criar outro.
-            tap((saved) => {
-              if (this.isEdit) return;
-              this.createdEvent = saved;
-              this.eventId = saved.id;
-              this.createdFieldsKey = this.fieldsKey(formData);
-            }),
-            switchMap((saved) =>
-              forkJoin({
-                saved: of(saved),
-                tags: this.step('tags', this.tagService.setEventTags(saved.id, tagIds)),
-                image: imageFile
-                  ? this.step('image', this.eventService.uploadEventImage(saved.id, imageFile))
-                  : shouldDeleteImage
-                    ? this.step('imageRemoval', this.eventService.deleteEventImage(saved.id))
-                    : of({ value: null, failure: null }),
-              }),
-            ),
-          );
+        // Evento novo fica registrado já aqui: qualquer falha daqui em diante
+        // deve completar este evento, não criar outro.
+        tap((saved) => {
+          if (this.isEdit) return;
+          this.createdEvent = saved;
+          this.eventId = saved.id;
+          this.createdFieldsKey = this.fieldsKey(formData);
         }),
+        switchMap((saved) =>
+          forkJoin({
+            saved: of(saved),
+            tags: this.step('tags', this.tagService.setEventTags(saved.id, tagIds)),
+            image: imageFile
+              ? this.step('image', this.eventService.uploadEventImage(saved.id, imageFile))
+              : shouldDeleteImage
+                ? this.step('imageRemoval', this.eventService.deleteEventImage(saved.id))
+                : of({ value: null, failure: null }),
+          }),
+        ),
         finalize(() => this.saving.set(false)),
       )
       .subscribe({
@@ -640,7 +714,8 @@ export class EventForm implements OnInit {
                 : 'Evento criado com sucesso',
             'success',
           );
-          this.router.navigate(['/admin/dashboard/eventos']);
+          this.leaving = true;
+          if (!this.destroyed) this.router.navigate(['/admin/dashboard/eventos']);
         },
         error: (error) => {
           if (error?.status === 409) {
@@ -684,13 +759,19 @@ export class EventForm implements OnInit {
     }
 
     const missing = failures.map((f) => SAVE_STEP_LABELS[f.step]).join(' e ');
+    this.partialSaveMissing = missing;
+    this.partialSaveDraft = this.draftKey();
     const detail = failures
       .map((f) => (f.error as { error?: { detail?: unknown } })?.error?.detail)
       .find((d) => d !== undefined);
     const reason = formatApiErrorDetail(detail, '').replace(/\.$/, '');
     const what = this.isEdit ? 'Evento atualizado' : 'Evento criado';
     this.notification.showNotification(
-      `${what}, mas não foi possível ${missing}.${reason ? ` ${reason}.` : ''} Salve de novo para concluir.`,
+      `${what}, mas não foi possível ${missing}.${reason ? ` ${reason}.` : ''} ${
+        this.destroyed
+          ? `Abra "${this.form.controls.nome.value}" para concluir.`
+          : 'Salve de novo para concluir.'
+      }`,
       'error',
     );
   }
@@ -700,9 +781,28 @@ export class EventForm implements OnInit {
     return (error as { status?: number })?.status === 401 && !this.authService.isAuthenticated();
   }
 
+  /** Tudo o que a pessoa pode mudar na tela, para comparar dois momentos. */
+  private draftKey(): string {
+    return JSON.stringify([
+      this.form.getRawValue(),
+      this.selectedTagIds(),
+      this.selectedImageFile()?.name ?? null,
+      this.imageRemoved(),
+    ]);
+  }
+
   /** Campos do evento, sem a imagem, para saber se mudaram depois da criação. */
   private fieldsKey(formData: ReturnType<EventForm['buildPayload']>): string {
     const { imagem: _imagem, ...fields } = formData;
     return JSON.stringify(fields);
   }
+}
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 }

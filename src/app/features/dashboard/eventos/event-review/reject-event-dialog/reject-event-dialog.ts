@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { EventService } from '../../../../../core/services/event.service';
+import { protectDialogDraft } from '../../../../../shared/components/confirm-dialog/confirm-discard';
 
 export interface RejectEventDialogData {
   eventId: string;
@@ -40,6 +41,8 @@ export class RejectEventDialog {
     validators: [Validators.required, Validators.minLength(10), Validators.maxLength(500)],
   });
 
+  private readonly syncDismiss = protectDialogDraft(this.dialogRef, this.motivo, () => this.saving());
+
   cancel(): void {
     if (this.saving()) return;
     this.dialogRef.close();
@@ -68,7 +71,7 @@ export class RejectEventDialog {
 
   private setSaving(saving: boolean): void {
     this.saving.set(saving);
-    // Impede fechar com Esc ou clique fora durante o envio.
-    this.dialogRef.disableClose = saving;
+    // Durante o envio, Esc e clique fora não fazem nada; com texto digitado, perguntam.
+    this.syncDismiss();
   }
 }

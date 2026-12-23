@@ -75,40 +75,22 @@ describe('EventService', () => {
     });
   });
 
-  describe('nome duplicado', () => {
-    function exists(nome: string, excludeId?: string): boolean | undefined {
-      let result: boolean | undefined;
-      service.eventNameExists(nome, excludeId).subscribe((value) => (result = value));
-      return result;
-    }
-
-    beforeEach(() => {
-      service.eventNameExists('qualquer').subscribe();
+  describe('lista em memória', () => {
+    it('um evento criado ou alterado entra na lista sem baixá-la de novo', () => {
+      service.getEvents().subscribe();
       http
         .expectOne(`${environment.apiUrl}/events`)
         .flush([event('e-1', 'Meetup Angular'), event('e-2', 'Workshop de CSS')]);
-    });
 
-    it('acusa o mesmo nome, sem diferenciar maiúsculas nem espaços nas pontas', () => {
-      expect(exists('Meetup Angular')).toBe(true);
-      expect(exists('  meetup angular ')).toBe(true);
-      expect(exists('Meetup Angular 2')).toBe(false);
-    });
-
-    it('na edição, o próprio evento não conta como duplicado', () => {
-      expect(exists('Meetup Angular', 'e-1')).toBe(false);
-      expect(exists('Meetup Angular', 'e-2')).toBe(true);
-    });
-
-    it('depois da primeira consulta, usa a lista em memória', () => {
-      exists('Meetup Angular');
-      exists('Workshop de CSS');
-      http.expectNone(`${environment.apiUrl}/events`);
-    });
-
-    it('um evento criado entra na lista em memória', () => {
       service.upsertLocal(event('e-3', 'Hack Night'));
-      expect(exists('hack night')).toBe(true);
+      service.upsertLocal(event('e-1', 'Meetup Angular SP'));
+
+      expect(service.events().map((e) => e.nome)).toEqual([
+        'Hack Night',
+        'Meetup Angular SP',
+        'Workshop de CSS',
+      ]);
+      http.expectNone(`${environment.apiUrl}/events`);
     });
   });
 });
