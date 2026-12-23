@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../shared/services/notification.service';
+import { DEFAULT_AFTER_LOGIN, consumeOAuthRedirect } from '../../core/guards/login-redirect';
 
 @Component({
   selector: 'app-auth-callback',
@@ -22,6 +23,8 @@ export class AuthCallback {
 
   constructor() {
     const code = this.route.snapshot.queryParamMap.get('code');
+    // Lida e apagada logo: não pode sobrar para um próximo login.
+    const target = consumeOAuthRedirect() ?? DEFAULT_AFTER_LOGIN;
 
     if (!code) {
       this.router.navigate(['/admin']);
@@ -31,7 +34,7 @@ export class AuthCallback {
     const provider = this.auth.consumeOAuthProvider();
 
     this.auth.oauthCallback(code, provider).subscribe({
-      next: () => this.router.navigate(['/admin/dashboard']),
+      next: () => this.router.navigateByUrl(target),
       error: () => {
         this.notification.showNotification('Falha na autenticação. Tente novamente.', 'error');
         this.router.navigate(['/admin']);
