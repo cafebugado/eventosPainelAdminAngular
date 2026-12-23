@@ -9,7 +9,5 @@ export function initSentry(): void {
   Sentry.init({
     dsn: environment.sentryDsn,
     environment: environment.production ? 'production' : 'development',
-    integrations: [Sentry.browserTracingIntegration()],
-    tracesSampleRate: 0.1,
   });
 }
