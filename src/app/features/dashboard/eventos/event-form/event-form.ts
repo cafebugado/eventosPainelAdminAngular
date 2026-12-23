@@ -13,7 +13,6 @@ import {
 import { FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  EMPTY,
   Observable,
   catchError,
   finalize,
@@ -673,37 +672,28 @@ export class EventForm implements OnInit, OnDestroy, PendingChanges {
 
     this.saving.set(true);
 
-    this.eventService
-      .eventNameExists(formData.nome, eventId)
+    // Nome repetido é conferido pela API, que responde 409 ao criar ou atualizar.
+    save$
       .pipe(
-        switchMap((exists) => {
-          if (exists) {
-            this.setDuplicateNameError();
-            return EMPTY;
-          }
-
-          return save$.pipe(
-            // Evento novo fica registrado já aqui: qualquer falha daqui em diante
-            // deve completar este evento, não criar outro.
-            tap((saved) => {
-              if (this.isEdit) return;
-              this.createdEvent = saved;
-              this.eventId = saved.id;
-              this.createdFieldsKey = this.fieldsKey(formData);
-            }),
-            switchMap((saved) =>
-              forkJoin({
-                saved: of(saved),
-                tags: this.step('tags', this.tagService.setEventTags(saved.id, tagIds)),
-                image: imageFile
-                  ? this.step('image', this.eventService.uploadEventImage(saved.id, imageFile))
-                  : shouldDeleteImage
-                    ? this.step('imageRemoval', this.eventService.deleteEventImage(saved.id))
-                    : of({ value: null, failure: null }),
-              }),
-            ),
-          );
+        // Evento novo fica registrado já aqui: qualquer falha daqui em diante
+        // deve completar este evento, não criar outro.
+        tap((saved) => {
+          if (this.isEdit) return;
+          this.createdEvent = saved;
+          this.eventId = saved.id;
+          this.createdFieldsKey = this.fieldsKey(formData);
         }),
+        switchMap((saved) =>
+          forkJoin({
+            saved: of(saved),
+            tags: this.step('tags', this.tagService.setEventTags(saved.id, tagIds)),
+            image: imageFile
+              ? this.step('image', this.eventService.uploadEventImage(saved.id, imageFile))
+              : shouldDeleteImage
+                ? this.step('imageRemoval', this.eventService.deleteEventImage(saved.id))
+                : of({ value: null, failure: null }),
+          }),
+        ),
         finalize(() => this.saving.set(false)),
       )
       .subscribe({

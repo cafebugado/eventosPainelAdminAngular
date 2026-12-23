@@ -8,6 +8,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { SKIP_ERROR_NOTIFICATION } from '../../../../core/http/error-notification.context';
 import { EventoRead } from '../../../../core/models/evento.model';
 import { AuthService } from '../../../../core/services/auth.service';
+import { environment } from '../../../../../environments/environment';
 import { TagRead } from '../../../../core/models/tag.model';
 import { EventService } from '../../../../core/services/event.service';
 import { TagService } from '../../../../core/services/tag.service';
@@ -85,7 +86,6 @@ describe('EventForm (salvar)', () => {
     const events = TestBed.inject(EventService);
     const tags = TestBed.inject(TagService);
     const spies = {
-      exists: vi.spyOn(events, 'eventNameExists').mockReturnValue(of(false)),
       create: vi.spyOn(events, 'createEvent').mockReturnValue(of(EVENT)),
       update: vi.spyOn(events, 'updateEvent').mockReturnValue(of(EVENT)),
       deleteImage: vi
@@ -448,6 +448,104 @@ describe('EventForm (salvar)', () => {
       expect(spies.create).not.toHaveBeenCalled();
     });
   });
+
+  describe('nome duplicado', () => {
+    // O jsdom não tem scrollIntoView; a tela o chama ao levar o foco para o Nome.
+    const scrollIntoView = vi.fn();
+    beforeEach(() => {
+      scrollIntoView.mockClear();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+    afterEach(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    const DUPLICATE = () =>
+      throwError(() => ({
+        status: 409,
+        error: { detail: 'Ja existe um evento cadastrado com este nome' },
+      }));
+
+    it('salvar não baixa a lista inteira de eventos para conferir o nome', () => {
+      const { component, spies } = setup();
+      const http = TestBed.inject(HttpTestingController);
+      fillNewEvent(component);
+
+      component.onSubmit();
+
+      expect(http.match(`${environment.apiUrl}/events`)).toEqual([]);
+      expect(spies.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('409 ao criar: marca o Nome com a mesma mensagem, leva o foco para ele e fica na tela', async () => {
+      const { component, fixture, spies } = setup();
+      document.body.appendChild(fixture.nativeElement);
+      fillNewEvent(component);
+      spies.create.mockReturnValue(DUPLICATE());
+
+      component.onSubmit();
+      fixture.detectChanges();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      expect(component.form.controls.nome.hasError('duplicateName')).toBe(true);
+      expect(spies.notify).toHaveBeenCalledTimes(1);
+      expect(spies.notify.mock.calls[0][0]).toBe('Já existe um evento cadastrado com este nome');
+      expect(document.activeElement).toBe(
+        fixture.nativeElement.querySelector('input[formcontrolname=nome]'),
+      );
+      expect(scrollIntoView).toHaveBeenCalled();
+      expect(spies.setTags).not.toHaveBeenCalled();
+      expect(spies.navigate).not.toHaveBeenCalled();
+      fixture.nativeElement.remove();
+    });
+
+    it('409 ao editar: marca o Nome e não salva tags nem imagem', () => {
+      const { component, spies } = setup('meetup-angular');
+      component.form.controls.nome.setValue('Workshop de CSS');
+      spies.update.mockReturnValue(DUPLICATE());
+
+      component.onSubmit();
+
+      expect(spies.update).toHaveBeenCalledTimes(1);
+      expect(component.form.controls.nome.hasError('duplicateName')).toBe(true);
+      expect(spies.notify.mock.calls.at(-1)![0]).toBe(
+        'Já existe um evento cadastrado com este nome',
+      );
+      expect(spies.setTags).not.toHaveBeenCalled();
+      expect(spies.navigate).not.toHaveBeenCalled();
+    });
+
+    it('409 nas tags não vira "nome duplicado": é salvamento parcial', () => {
+      const { component, spies } = setup();
+      fillNewEvent(component);
+      spies.setTags.mockReturnValueOnce(
+        throwError(() => ({ status: 409, error: { detail: 'Tag repetida' } })),
+      );
+
+      component.onSubmit();
+
+      expect(component.form.controls.nome.hasError('duplicateName')).toBe(false);
+      expect(spies.notify).toHaveBeenCalledTimes(1);
+      expect(spies.notify.mock.calls[0][0]).toMatch(
+        /Evento criado, mas não foi possível salvar as tags/,
+      );
+    });
+
+    it('409 na imagem não vira "nome duplicado": é salvamento parcial', () => {
+      const { component, spies } = setup('meetup-angular');
+      component.selectedImageFile.set(new File(['x'], 'capa.png', { type: 'image/png' }));
+      spies.upload.mockReturnValueOnce(
+        throwError(() => ({ status: 409, error: { detail: 'Arquivo repetido' } })),
+      );
+
+      component.onSubmit();
+
+      expect(spies.upload).toHaveBeenCalledTimes(1);
+      expect(component.form.controls.nome.hasError('duplicateName')).toBe(false);
+      expect(spies.notify.mock.calls.at(-1)![0]).toMatch(/Evento atualizado, mas não foi possível/);
+    });
+  });
 });
 
 describe('EventForm (capa do evento)', () => {
@@ -501,7 +599,6 @@ describe('EventForm (capa do evento)', () => {
       upload: vi.spyOn(events, 'uploadEventImage').mockReturnValue(of(EVENT)),
       notify: vi.spyOn(TestBed.inject(NotificationService), 'showNotification'),
     };
-    vi.spyOn(events, 'eventNameExists').mockReturnValue(of(false));
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     vi.spyOn(tags, 'getTags').mockReturnValue(of([]));
     vi.spyOn(tags, 'setEventTags').mockReturnValue(of([]));
