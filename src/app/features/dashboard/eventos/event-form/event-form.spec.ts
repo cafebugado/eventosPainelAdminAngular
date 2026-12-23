@@ -474,7 +474,7 @@ describe('EventForm (salvar)', () => {
 
       component.onSubmit();
 
-      expect(http.match(`${environment.apiUrl}/events`)).toEqual([]);
+      http.expectNone(`${environment.apiUrl}/events`);
       expect(spies.create).toHaveBeenCalledTimes(1);
     });
 
