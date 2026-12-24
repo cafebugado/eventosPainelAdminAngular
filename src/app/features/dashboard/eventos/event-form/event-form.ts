@@ -12,17 +12,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  Observable,
-  catchError,
-  finalize,
-  forkJoin,
-  map,
-  of,
-  switchMap,
-  tap,
-  throwError,
-} from 'rxjs';
+import { Observable, finalize } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -34,7 +24,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../../../../core/services/auth.service';
-import { formatApiErrorDetail } from '../../../../core/http/api-error-message';
 import {
   EventoRead,
   EventoStatus,
@@ -62,19 +51,7 @@ import { resizeImageFile } from '../../../../shared/utils/image-resize.util';
 import { generateSlug } from '../../../../shared/utils/slug.util';
 import { validateURL } from '../../../../shared/utils/url-validators.util';
 import { LoadError } from '../../../../shared/components/load-error/load-error';
-
-type SaveStep = 'tags' | 'image' | 'imageRemoval';
-
-interface SaveStepFailure {
-  step: SaveStep;
-  error: unknown;
-}
-
-const SAVE_STEP_LABELS: Record<SaveStep, string> = {
-  tags: 'salvar as tags',
-  image: 'enviar a imagem',
-  imageRemoval: 'remover a imagem',
-};
+import { EventImageAction, EventSaveResult, EventSaveTarget, EventSaver } from './event-saver';
 
 @Component({
   selector: 'app-event-form',
@@ -105,6 +82,7 @@ export class EventForm implements OnInit, OnDestroy, PendingChanges {
   private readonly location = inject(Location);
   private readonly authService = inject(AuthService);
   private readonly eventService = inject(EventService);
+  private readonly eventSaver = inject(EventSaver);
   private readonly roleService = inject(RoleService);
   private readonly tagService = inject(TagService);
   private readonly dialog = inject(MatDialog);
@@ -662,93 +640,70 @@ export class EventForm implements OnInit, OnDestroy, PendingChanges {
       !!created &&
       (this.fieldsKey(formData) !== this.createdFieldsKey ||
         (!imageFile && !shouldDeleteImage && formData.imagem !== (created.imagem ?? null)));
-    const save$ = created
+    const target: EventSaveTarget = created
       ? !createdChanged
-        ? of(created)
-        : this.eventService.updateEvent(created.id, updateData)
+        ? { kind: 'existing', event: created }
+        : { kind: 'update', id: created.id, data: updateData }
       : eventId
-        ? this.eventService.updateEvent(eventId, updateData)
-        : this.eventService.createEvent(formData);
+        ? { kind: 'update', id: eventId, data: updateData }
+        : { kind: 'create', data: formData };
+    const image: EventImageAction = imageFile
+      ? { kind: 'upload', file: imageFile }
+      : shouldDeleteImage
+        ? { kind: 'remove' }
+        : { kind: 'keep' };
 
     this.saving.set(true);
 
     // Nome repetido é conferido pela API, que responde 409 ao criar ou atualizar.
-    save$
-      .pipe(
-        // Evento novo fica registrado já aqui: qualquer falha daqui em diante
-        // deve completar este evento, não criar outro.
-        tap((saved) => {
+    this.eventSaver
+      .save({
+        target,
+        tagIds,
+        image,
+        onSaved: (saved) => {
           if (this.isEdit) return;
           this.createdEvent = saved;
           this.eventId = saved.id;
           this.createdFieldsKey = this.fieldsKey(formData);
-        }),
-        switchMap((saved) =>
-          forkJoin({
-            saved: of(saved),
-            tags: this.step('tags', this.tagService.setEventTags(saved.id, tagIds)),
-            image: imageFile
-              ? this.step('image', this.eventService.uploadEventImage(saved.id, imageFile))
-              : shouldDeleteImage
-                ? this.step('imageRemoval', this.eventService.deleteEventImage(saved.id))
-                : of({ value: null, failure: null }),
-          }),
-        ),
-        finalize(() => this.saving.set(false)),
-      )
-      .subscribe({
-        next: ({ saved, tags, image }) => {
-          const failures = [tags.failure, image.failure].filter((f): f is SaveStepFailure => !!f);
-          if (failures.length) {
-            this.handlePartialSave(image.value, failures);
-            return;
-          }
-
-          this.notification.showNotification(
-            this.isEdit
-              ? this.isParticipant() && saved.status === 'em_analise'
-                ? 'Evento atualizado e enviado para nova análise'
-                : 'Evento atualizado com sucesso'
-              : this.isParticipant()
-                ? 'Evento enviado para análise'
-                : 'Evento criado com sucesso',
-            'success',
-          );
-          this.leaving = true;
-          if (!this.destroyed) this.router.navigate(['/admin/dashboard/eventos']);
         },
-        error: (error) => {
-          if (error?.status === 409) {
-            this.setDuplicateNameError();
-            return;
-          }
-          if (this.sessionEnded(error)) return;
-
-          this.notification.showNotification(
-            formatApiErrorDetail(error?.error?.detail, 'Erro ao salvar evento'),
-            'error',
-          );
-        },
-      });
+      })
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe((result) => this.handleSaveResult(result));
   }
 
-  /** Executa uma etapa depois de salvar o evento sem interromper as outras. */
-  private step<T>(
-    name: SaveStep,
-    source: Observable<T>,
-  ): Observable<{ value: T | null; failure: SaveStepFailure | null }> {
-    return source.pipe(
-      map((value) => ({ value, failure: null })),
-      catchError((error) =>
-        this.sessionEnded(error)
-          ? throwError(() => error)
-          : of({ value: null, failure: { step: name, error } }),
-      ),
-    );
+  private handleSaveResult(result: EventSaveResult): void {
+    switch (result.kind) {
+      case 'saved':
+        this.notification.showNotification(
+          this.isEdit
+            ? this.isParticipant() && result.event.status === 'em_analise'
+              ? 'Evento atualizado e enviado para nova análise'
+              : 'Evento atualizado com sucesso'
+            : this.isParticipant()
+              ? 'Evento enviado para análise'
+              : 'Evento criado com sucesso',
+          'success',
+        );
+        this.leaving = true;
+        if (!this.destroyed) this.router.navigate(['/admin/dashboard/eventos']);
+        return;
+      case 'partial':
+        this.handlePartialSave(result.image, result.missing, result.reason);
+        return;
+      case 'duplicateName':
+        this.setDuplicateNameError();
+        return;
+      case 'sessionEnded':
+        return;
+      case 'error':
+        this.notification.showNotification(result.message, 'error');
+        return;
+    }
   }
 
   /** O evento foi salvo, mas tags ou imagem não: explica o que faltou e mantém a tela. */
-  private handlePartialSave(image: EventoRead | null, failures: SaveStepFailure[]): void {
+  private handlePartialSave(image: EventoRead | null, missing: string, reason: string): void {
     if (!this.isEdit && image) this.createdEvent = image;
 
     // A etapa de imagem que deu certo não se repete na próxima tentativa.
@@ -758,13 +713,8 @@ export class EventForm implements OnInit, OnDestroy, PendingChanges {
       this.imageRemoved.set(false);
     }
 
-    const missing = failures.map((f) => SAVE_STEP_LABELS[f.step]).join(' e ');
     this.partialSaveMissing = missing;
     this.partialSaveDraft = this.draftKey();
-    const detail = failures
-      .map((f) => (f.error as { error?: { detail?: unknown } })?.error?.detail)
-      .find((d) => d !== undefined);
-    const reason = formatApiErrorDetail(detail, '').replace(/\.$/, '');
     const what = this.isEdit ? 'Evento atualizado' : 'Evento criado';
     this.notification.showNotification(
       `${what}, mas não foi possível ${missing}.${reason ? ` ${reason}.` : ''} ${
@@ -774,11 +724,6 @@ export class EventForm implements OnInit, OnDestroy, PendingChanges {
       }`,
       'error',
     );
-  }
-
-  /** 401 de sessão expirada: o interceptor já avisou e deslogou, nada a acrescentar. */
-  private sessionEnded(error: unknown): boolean {
-    return (error as { status?: number })?.status === 401 && !this.authService.isAuthenticated();
   }
 
   /** Tudo o que a pessoa pode mudar na tela, para comparar dois momentos. */
